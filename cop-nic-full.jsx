@@ -1,0 +1,1212 @@
+import { useState } from "react";
+
+const LOGO_URL = "/mnt/user-data/uploads/1001386577.jpg";
+
+/* ─── BRAND COLORS from the official logo ─── */
+const B = {
+  blue:       "#1A2EA0",
+  blueDark:   "#0F1E78",
+  blueDeep:   "#0A1560",
+  yellow:     "#F5C500",
+  yellowLight:"#FFE040",
+  red:        "#CC2222",
+  white:      "#FFFFFF",
+  offWhite:   "#F4F6FF",
+  textDark:   "#0A1560",
+  textMid:    "#2A3E9A",
+  textSoft:   "#6070C0",
+  divider:    "rgba(26,46,160,0.12)",
+};
+
+/* ─── SERMON NOTES DATA ─── */
+const SERMONS = [
+  {
+    id: 1,
+    title: "Walking in the Spirit",
+    speaker: "Ps. Emmanuel Asante",
+    scripture: "Galatians 5:16-25",
+    date: "March 24, 2026",
+    tag: "Discipleship",
+    duration: "52 min",
+    notes: [
+      "The Christian life is not lived by human effort but by yielding to the Holy Spirit moment by moment.",
+      "Paul contrasts the 'works of the flesh' with the 'fruit of the Spirit.' Notice Paul says fruit (singular) — it is one cluster growing from one source.",
+      "Love, joy, peace are not feelings to be chased; they are by-products of a Spirit-filled walk.",
+      "Practical step: Begin each morning with a prayer of surrender — 'Holy Spirit, lead me today.'",
+      "The Spirit does not force His way. He is a gentleman. He waits for our invitation.",
+    ],
+    source: "NIC Assembly Pulpit",
+  },
+  {
+    id: 2,
+    title: "The Power of Prayer",
+    speaker: "Apostle Eric Nyamekye",
+    scripture: "Matthew 6:5-13",
+    date: "March 17, 2026",
+    tag: "Prayer",
+    duration: "48 min",
+    notes: [
+      "Jesus did not say 'If you pray' but 'When you pray' — prayer is assumed as normal Christian life.",
+      "The Lord's Prayer is a model, not a mantra. It shows us categories: adoration, submission, petition, confession, and deliverance.",
+      "'Hallowed be Thy name' — before we ask anything, we posture our hearts in worship.",
+      "Prayer is not informing God about our problems. He knows. Prayer aligns our will with His.",
+      "E.M. Bounds wrote: 'Men of prayer are men of power.' Power for Christian service flows from the prayer closet.",
+    ],
+    source: "COP Annual Conference 2026",
+  },
+  {
+    id: 3,
+    title: "Faith That Works",
+    speaker: "Elder Grace Mensah",
+    scripture: "James 2:14-26",
+    date: "March 10, 2026",
+    tag: "Faith",
+    duration: "40 min",
+    notes: [
+      "James is not contradicting Paul. Paul speaks of faith that justifies; James speaks of faith that is visible.",
+      "Dead faith is intellectual agreement. Saving faith transforms the entire person — thoughts, choices, and actions.",
+      "Abraham's faith was 'completed' by his works (James 2:22). Works are the evidence, not the engine.",
+      "If your faith has not changed how you treat people, your faith may be dormant — not living.",
+      "C.S. Lewis: 'Faith is the art of holding on to things your reason has once accepted, in spite of your changing moods.'",
+    ],
+    source: "NIC Assembly Midweek",
+  },
+];
+
+/* ─── BIBLE PASSAGES DATA ─── */
+const BIBLE_PASSAGES = [
+  {
+    ref: "John 3:16",
+    book: "John", chapter: 3, verse: 16,
+    text: "For God so loved the world that He gave His one and only Son, that whoever believes in Him shall not perish but have eternal life.",
+    theme: "Salvation",
+  },
+  {
+    ref: "Psalm 23:1-3",
+    book: "Psalms", chapter: 23, verse: "1-3",
+    text: "The Lord is my shepherd; I shall not want. He makes me lie down in green pastures. He leads me beside still waters. He restores my soul. He leads me in paths of righteousness for His name's sake.",
+    theme: "Peace",
+  },
+  {
+    ref: "Romans 8:28",
+    book: "Romans", chapter: 8, verse: 28,
+    text: "And we know that in all things God works for the good of those who love Him, who have been called according to His purpose.",
+    theme: "God's Will",
+  },
+  {
+    ref: "Philippians 4:13",
+    book: "Philippians", chapter: 4, verse: 13,
+    text: "I can do all things through Christ who strengthens me.",
+    theme: "Strength",
+  },
+  {
+    ref: "Proverbs 3:5-6",
+    book: "Proverbs", chapter: 3, verse: "5-6",
+    text: "Trust in the Lord with all your heart and lean not on your own understanding; in all your ways submit to Him, and He will make your paths straight.",
+    theme: "Guidance",
+  },
+  {
+    ref: "Isaiah 40:31",
+    book: "Isaiah", chapter: 40, verse: 31,
+    text: "But those who hope in the Lord will renew their strength. They will soar on wings like eagles; they will run and not grow weary, they will walk and not be faint.",
+    theme: "Renewal",
+  },
+  {
+    ref: "Matthew 11:28",
+    book: "Matthew", chapter: 11, verse: 28,
+    text: "Come to me, all you who are weary and burdened, and I will give you rest.",
+    theme: "Rest",
+  },
+  {
+    ref: "Jeremiah 29:11",
+    book: "Jeremiah", chapter: 29, verse: 11,
+    text: "For I know the plans I have for you, declares the Lord, plans to prosper you and not to harm you, plans to give you hope and a future.",
+    theme: "Hope",
+  },
+];
+
+const THEMES = ["All", "Salvation", "Peace", "God's Will", "Strength", "Guidance", "Renewal", "Rest", "Hope"];
+
+/* ─── STYLES ─── */
+const css = `
+@import url('https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --blue: ${B.blue};
+  --blueDark: ${B.blueDark};
+  --blueDeep: ${B.blueDeep};
+  --yellow: ${B.yellow};
+  --yellowLight: ${B.yellowLight};
+  --red: ${B.red};
+  --white: ${B.white};
+  --offWhite: ${B.offWhite};
+  --textDark: ${B.textDark};
+  --textMid: ${B.textMid};
+  --textSoft: ${B.textSoft};
+}
+body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0a0f3a; }
+
+.shell {
+  width: 390px;
+  height: 844px;
+  background: var(--offWhite);
+  border-radius: 44px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 40px 120px rgba(10,21,96,0.6), 0 0 0 1px rgba(255,255,255,0.08);
+  position: relative;
+}
+.status-bar {
+  height: 44px;
+  background: var(--blueDeep);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  flex-shrink: 0;
+}
+.status-time { color: #fff; font-size: 15px; font-weight: 600; }
+.status-right { color: #fff; font-size: 12px; display: flex; gap: 6px; }
+
+.scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+
+/* ── AUTH SCREEN ── */
+.auth-screen {
+  min-height: 100%;
+  background: linear-gradient(175deg, var(--blueDeep) 0%, var(--blue) 45%, #2A40C0 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 28px 48px;
+  position: relative;
+  overflow: hidden;
+}
+.auth-screen::before {
+  content: '';
+  position: absolute;
+  top: -80px; right: -80px;
+  width: 300px; height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245,197,0,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.auth-screen::after {
+  content: '';
+  position: absolute;
+  bottom: -60px; left: -60px;
+  width: 220px; height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245,197,0,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.auth-logo-wrap {
+  width: 110px; height: 110px;
+  border-radius: 50%;
+  background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3), 0 0 0 4px rgba(245,197,0,0.4);
+  flex-shrink: 0;
+}
+.auth-logo-wrap img {
+  width: 102px; height: 102px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.auth-church-name {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--yellow);
+  text-align: center;
+  letter-spacing: 0.3px;
+  margin-bottom: 2px;
+}
+.auth-assembly {
+  font-size: 11px;
+  color: rgba(255,255,255,0.65);
+  text-align: center;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+}
+
+/* TABS */
+.auth-tabs {
+  display: flex;
+  background: rgba(255,255,255,0.1);
+  border-radius: 14px;
+  padding: 4px;
+  width: 100%;
+  margin-bottom: 28px;
+}
+.auth-tab {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s;
+  color: rgba(255,255,255,0.6);
+}
+.auth-tab.active {
+  background: var(--yellow);
+  color: var(--blueDeep);
+  box-shadow: 0 4px 16px rgba(245,197,0,0.35);
+}
+
+/* FORM */
+.auth-form { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.field-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.7);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.field-wrap {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 10px;
+  height: 52px;
+  transition: border-color 0.2s;
+}
+.field-wrap:focus-within {
+  border-color: var(--yellow);
+  background: rgba(255,255,255,0.14);
+}
+.field-icon { font-size: 18px; flex-shrink: 0; }
+.field-wrap input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.field-wrap input::placeholder { color: rgba(255,255,255,0.4); }
+
+.auth-btn {
+  width: 100%;
+  height: 54px;
+  background: linear-gradient(135deg, var(--yellow) 0%, var(--yellowLight) 50%, var(--yellow) 100%);
+  border: none;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--blueDeep);
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(245,197,0,0.4);
+  margin-top: 8px;
+  letter-spacing: 0.3px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.auth-btn:active { transform: scale(0.98); box-shadow: 0 4px 14px rgba(245,197,0,0.3); }
+
+.divider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+}
+.divider-line { flex: 1; height: 1px; background: rgba(255,255,255,0.15); }
+.divider-text { font-size: 12px; color: rgba(255,255,255,0.4); }
+
+.social-row { display: flex; gap: 12px; }
+.social-btn {
+  flex: 1;
+  height: 48px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.forgot-link {
+  text-align: right;
+  font-size: 12px;
+  color: rgba(245,197,0,0.85);
+  font-weight: 500;
+  cursor: pointer;
+  margin-top: -6px;
+}
+
+.terms-text {
+  font-size: 11px;
+  color: rgba(255,255,255,0.45);
+  text-align: center;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.terms-text span { color: rgba(245,197,0,0.8); font-weight: 500; }
+
+/* ── MAIN APP ── */
+.header {
+  background: linear-gradient(160deg, var(--blueDeep) 0%, var(--blue) 100%);
+  padding: 16px 22px 20px;
+  flex-shrink: 0;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header-logo {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.3), 0 0 0 2px rgba(245,197,0,0.35);
+}
+.header-logo img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.header-name {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--yellow);
+  line-height: 1.2;
+}
+.header-sub {
+  font-size: 10px;
+  color: rgba(255,255,255,0.55);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.header-notif {
+  width: 38px; height: 38px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  border: 1px solid rgba(255,255,255,0.15);
+  cursor: pointer;
+}
+.greeting-line { font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 3px; }
+.header-title {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.25;
+}
+.header-title em {
+  font-style: normal;
+  color: var(--yellow);
+}
+
+/* INNER NAV TABS */
+.inner-tabs {
+  display: flex;
+  background: rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 3px;
+  margin-top: 16px;
+}
+.inner-tab {
+  flex: 1;
+  padding: 8px 6px;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: rgba(255,255,255,0.55);
+  transition: all 0.2s;
+}
+.inner-tab.active {
+  background: var(--yellow);
+  color: var(--blueDeep);
+}
+
+/* SECTION */
+.section { padding: 20px 20px 0; }
+.section-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.section-title {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--textDark);
+}
+.section-link { font-size: 12px; color: var(--blue); font-weight: 600; cursor: pointer; }
+
+/* VERSE OF DAY */
+.vod-card {
+  background: linear-gradient(135deg, var(--blueDeep) 0%, var(--blue) 100%);
+  border-radius: 20px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.vod-card::before {
+  content: '"';
+  position: absolute;
+  top: -15px; left: 10px;
+  font-family: 'Libre Baskerville', serif;
+  font-size: 110px;
+  color: rgba(245,197,0,0.12);
+  line-height: 1;
+  pointer-events: none;
+}
+.vod-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(245,197,0,0.15);
+  border: 1px solid rgba(245,197,0,0.35);
+  color: var(--yellow);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.vod-verse {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 14px;
+  font-style: italic;
+  color: #fff;
+  line-height: 1.65;
+  margin-bottom: 10px;
+}
+.vod-ref { font-size: 12px; color: var(--yellow); font-weight: 600; }
+
+/* QUICK ACTIONS */
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.quick-item { display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; }
+.quick-icon {
+  width: 54px; height: 54px;
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.qi-blue { background: linear-gradient(135deg, var(--blueDeep), var(--blue)); box-shadow: 0 5px 16px rgba(26,46,160,0.35); }
+.qi-yellow { background: linear-gradient(135deg, #C9A000, var(--yellow)); box-shadow: 0 5px 16px rgba(245,197,0,0.35); }
+.qi-red { background: linear-gradient(135deg, #990000, var(--red)); box-shadow: 0 5px 16px rgba(204,34,34,0.3); }
+.qi-mid { background: linear-gradient(135deg, #1E3AB0, #2A50D0); box-shadow: 0 5px 16px rgba(26,46,160,0.25); }
+.quick-label { font-size: 11px; font-weight: 500; color: var(--textMid); text-align: center; line-height: 1.2; }
+
+/* SERMON CARDS */
+.sermon-list { display: flex; flex-direction: column; gap: 14px; }
+.sermon-card {
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 3px 16px rgba(26,46,160,0.08);
+  border: 1px solid rgba(26,46,160,0.07);
+  cursor: pointer;
+}
+.sermon-card-top {
+  background: linear-gradient(135deg, var(--blueDeep), var(--blue));
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+}
+.sermon-card-top::after {
+  content: '📖';
+  position: absolute;
+  right: -4px; bottom: -6px;
+  font-size: 50px;
+  opacity: 0.08;
+}
+.sermon-tag-pill {
+  display: inline-block;
+  background: rgba(245,197,0,0.2);
+  border: 1px solid rgba(245,197,0,0.4);
+  color: var(--yellow);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.sermon-card-title {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+.sermon-card-scripture { font-size: 11px; color: rgba(255,255,255,0.6); }
+.sermon-card-body { padding: 14px 16px; }
+.sermon-card-speaker { font-size: 12px; font-weight: 600; color: var(--textDark); margin-bottom: 3px; }
+.sermon-card-meta { font-size: 11px; color: var(--textSoft); margin-bottom: 12px; }
+.sermon-notes-preview { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.note-bullet {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 12px; color: var(--textMid); line-height: 1.4;
+}
+.note-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--yellow);
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+.sermon-card-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid rgba(26,46,160,0.08);
+}
+.sc-stat { font-size: 11px; color: var(--textSoft); display: flex; align-items: center; gap: 4px; }
+.play-circle {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--blueDeep), var(--blue));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  box-shadow: 0 4px 12px rgba(26,46,160,0.35);
+}
+
+/* BIBLE SCREEN */
+.bible-search {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 14px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 14px;
+  height: 46px;
+  margin-top: 12px;
+}
+.bible-search input {
+  flex: 1; background: none; border: none; outline: none;
+  font-size: 13px; color: #fff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.bible-search input::placeholder { color: rgba(255,255,255,0.4); }
+
+.theme-chips {
+  display: flex; gap: 8px; overflow-x: auto; padding: 16px 20px 0;
+  scrollbar-width: none;
+}
+.theme-chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #fff;
+  color: var(--textMid);
+  border: 1px solid rgba(26,46,160,0.12);
+  transition: all 0.2s;
+}
+.chip.active {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+  box-shadow: 0 3px 10px rgba(26,46,160,0.3);
+}
+
+.bible-list { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 24px; }
+.bible-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 3px 14px rgba(26,46,160,0.07);
+  border: 1px solid rgba(26,46,160,0.06);
+  cursor: pointer;
+}
+.bible-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.bible-ref {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.bible-theme-badge {
+  background: rgba(245,197,0,0.15);
+  border: 1px solid rgba(245,197,0,0.4);
+  color: #8A6A00;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 8px;
+  letter-spacing: 0.5px;
+}
+.bible-text {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--textDark);
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+.bible-actions { display: flex; gap: 10px; }
+.bible-action-btn {
+  flex: 1;
+  height: 34px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+}
+.bab-share { background: rgba(26,46,160,0.08); color: var(--blue); }
+.bab-copy { background: var(--blue); color: #fff; }
+
+/* EVENTS */
+.event-list { display: flex; flex-direction: column; gap: 12px; }
+.event-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(26,46,160,0.07);
+  border: 1px solid rgba(26,46,160,0.06);
+  cursor: pointer;
+}
+.event-date-box {
+  width: 44px; height: 52px;
+  background: linear-gradient(135deg, var(--blueDeep), var(--blue));
+  border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  flex-shrink: 0; box-shadow: 0 4px 12px rgba(26,46,160,0.3);
+}
+.event-day { font-size: 18px; font-weight: 700; color: #fff; line-height: 1; }
+.event-mon { font-size: 10px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px; }
+.event-info { flex: 1; }
+.event-name { font-size: 14px; font-weight: 600; color: var(--textDark); margin-bottom: 3px; }
+.event-meta { font-size: 11px; color: var(--textSoft); }
+.event-arr { color: var(--blue); font-size: 18px; opacity: 0.6; }
+
+/* GIVE */
+.give-card {
+  margin: 0 20px;
+  background: linear-gradient(135deg, var(--yellow) 0%, var(--yellowLight) 60%, var(--yellow) 100%);
+  border-radius: 20px;
+  padding: 18px 20px;
+  display: flex; align-items: center; gap: 14px;
+  box-shadow: 0 8px 24px rgba(245,197,0,0.4);
+  cursor: pointer;
+}
+.give-icon { font-size: 36px; }
+.give-content { flex: 1; }
+.give-title {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 17px; font-weight: 700;
+  color: var(--blueDeep); margin-bottom: 2px;
+}
+.give-sub { font-size: 11px; color: rgba(10,21,96,0.65); }
+.give-arr { font-size: 20px; color: var(--blueDeep); }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  height: 80px;
+  background: #fff;
+  border-top: 1px solid rgba(26,46,160,0.1);
+  display: flex;
+  align-items: flex-start;
+  padding-top: 10px;
+  box-shadow: 0 -4px 20px rgba(26,46,160,0.06);
+  flex-shrink: 0;
+}
+.nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 4px; cursor: pointer; padding: 2px 0; position: relative;
+}
+.nav-icon-wrap {
+  width: 42px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 12px;
+  font-size: 20px;
+  transition: all 0.2s;
+}
+.nav-item.active .nav-icon-wrap { background: rgba(26,46,160,0.1); }
+.nav-lbl { font-size: 10px; font-weight: 500; color: #8090C0; }
+.nav-item.active .nav-lbl { color: var(--blue); font-weight: 700; }
+
+.spacer { height: 28px; }
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.auth-screen > * { animation: slideUp 0.5s ease both; }
+.auth-logo-wrap { animation-delay: 0s; }
+.auth-tabs { animation-delay: 0.08s; }
+.auth-form { animation-delay: 0.14s; }
+`;
+
+const NAV_ITEMS = [
+  { id: "home",   icon: "🏠", label: "Home" },
+  { id: "bible",  icon: "📖", label: "Bible" },
+  { id: "sermon", icon: "🎙️", label: "Sermons" },
+  { id: "events", icon: "📅", label: "Events" },
+  { id: "profile",icon: "👤", label: "Profile" },
+];
+
+export default function App() {
+  const [authMode, setAuthMode] = useState("welcome"); // 'welcome'|'signin'|'signup'|'app'
+  const [tab, setTab]   = useState("signin");
+  const [mainTab, setMainTab] = useState("home");
+  const [innerTab, setInnerTab] = useState("sermons");
+  const [bibleTheme, setBibleTheme] = useState("All");
+  const [bibleSearch, setBibleSearch] = useState("");
+  const [form, setForm] = useState({ name:"", email:"", password:"", confirm:"" });
+
+  const filteredBible = BIBLE_PASSAGES.filter(p => {
+    const matchTheme = bibleTheme === "All" || p.theme === bibleTheme;
+    const matchSearch = bibleSearch === "" ||
+      p.text.toLowerCase().includes(bibleSearch.toLowerCase()) ||
+      p.ref.toLowerCase().includes(bibleSearch.toLowerCase());
+    return matchTheme && matchSearch;
+  });
+
+  /* ── AUTH VIEW ── */
+  const AuthView = () => (
+    <div className="auth-screen">
+      <div className="auth-logo-wrap">
+        <img src={LOGO_URL} alt="COP NIC Assembly" />
+      </div>
+      <div className="auth-church-name">The Church of Pentecost</div>
+      <div className="auth-assembly">NIC Assembly</div>
+
+      <div className="auth-tabs">
+        <div className={`auth-tab ${tab === "signin" ? "active" : ""}`}
+          onClick={() => setTab("signin")}>Sign In</div>
+        <div className={`auth-tab ${tab === "signup" ? "active" : ""}`}
+          onClick={() => setTab("signup")}>Sign Up</div>
+      </div>
+
+      {tab === "signin" ? (
+        <div className="auth-form">
+          <div>
+            <div className="field-label">Email Address</div>
+            <div className="field-wrap">
+              <span className="field-icon">✉️</span>
+              <input type="email" placeholder="your@email.com"
+                value={form.email} onChange={e => setForm({...form, email: e.target.value})} />
+            </div>
+          </div>
+          <div>
+            <div className="field-label">Password</div>
+            <div className="field-wrap">
+              <span className="field-icon">🔒</span>
+              <input type="password" placeholder="Enter your password"
+                value={form.password} onChange={e => setForm({...form, password: e.target.value})} />
+            </div>
+          </div>
+          <div className="forgot-link">Forgot password?</div>
+          <button className="auth-btn" onClick={() => setAuthMode("app")}>
+            Sign In →
+          </button>
+          <div className="divider-row">
+            <div className="divider-line" /><div className="divider-text">or continue with</div><div className="divider-line" />
+          </div>
+          <div className="social-row">
+            <div className="social-btn">🌐 Google</div>
+            <div className="social-btn">📘 Facebook</div>
+          </div>
+          <div className="terms-text">
+            By signing in you agree to our <span>Terms of Service</span> and <span>Privacy Policy</span>
+          </div>
+        </div>
+      ) : (
+        <div className="auth-form">
+          <div>
+            <div className="field-label">Full Name</div>
+            <div className="field-wrap">
+              <span className="field-icon">👤</span>
+              <input type="text" placeholder="e.g. Kofi Mensah"
+                value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+            </div>
+          </div>
+          <div>
+            <div className="field-label">Email Address</div>
+            <div className="field-wrap">
+              <span className="field-icon">✉️</span>
+              <input type="email" placeholder="your@email.com"
+                value={form.email} onChange={e => setForm({...form, email: e.target.value})} />
+            </div>
+          </div>
+          <div>
+            <div className="field-label">Phone Number</div>
+            <div className="field-wrap">
+              <span className="field-icon">📞</span>
+              <input type="tel" placeholder="+233 XX XXX XXXX" />
+            </div>
+          </div>
+          <div>
+            <div className="field-label">Password</div>
+            <div className="field-wrap">
+              <span className="field-icon">🔒</span>
+              <input type="password" placeholder="Create a strong password"
+                value={form.password} onChange={e => setForm({...form, password: e.target.value})} />
+            </div>
+          </div>
+          <div>
+            <div className="field-label">Confirm Password</div>
+            <div className="field-wrap">
+              <span className="field-icon">✅</span>
+              <input type="password" placeholder="Repeat your password"
+                value={form.confirm} onChange={e => setForm({...form, confirm: e.target.value})} />
+            </div>
+          </div>
+          <button className="auth-btn" onClick={() => setAuthMode("app")}>
+            Create Account →
+          </button>
+          <div className="terms-text">
+            By registering you agree to our <span>Terms of Service</span> and <span>Privacy Policy</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  /* ── HEADER ── */
+  const Header = ({ children }) => (
+    <div className="header">
+      <div className="header-top">
+        <div className="header-brand">
+          <div className="header-logo">
+            <img src={LOGO_URL} alt="logo" />
+          </div>
+          <div>
+            <div className="header-name">The Church of Pentecost</div>
+            <div className="header-sub">NIC Assembly</div>
+          </div>
+        </div>
+        <div className="header-notif">🔔</div>
+      </div>
+      {children}
+    </div>
+  );
+
+  /* ── HOME SCREEN ── */
+  const HomeScreen = () => (
+    <>
+      <Header>
+        <div className="greeting-line">Welcome back, Kofi 👋</div>
+        <div className="header-title">Grow in <em>Faith</em> &amp; <em>Spirit</em></div>
+      </Header>
+      <div className="scroll">
+        {/* VOD */}
+        <div className="section">
+          <div className="vod-card">
+            <div className="vod-tag">✨ Verse of the Day</div>
+            <div className="vod-verse">
+              "For I know the plans I have for you, declares the Lord — plans to prosper you and not to harm you, plans to give you hope and a future."
+            </div>
+            <div className="vod-ref">Jeremiah 29:11</div>
+          </div>
+        </div>
+
+        {/* QUICK GRID */}
+        <div className="section">
+          <div className="section-row">
+            <div className="section-title">Quick Access</div>
+          </div>
+          <div className="quick-grid">
+            {[
+              { icon:"🎙️", label:"Sermons",  cls:"qi-blue" },
+              { icon:"📖",  label:"Bible",    cls:"qi-yellow" },
+              { icon:"🙏",  label:"Prayer",   cls:"qi-red" },
+              { icon:"💰",  label:"Give",     cls:"qi-mid" },
+              { icon:"📅",  label:"Events",   cls:"qi-blue" },
+              { icon:"👥",  label:"Members",  cls:"qi-yellow" },
+              { icon:"📣",  label:"Bulletin", cls:"qi-mid" },
+              { icon:"🎵",  label:"Worship",  cls:"qi-red" },
+            ].map((q, i) => (
+              <div className="quick-item" key={i}>
+                <div className={`quick-icon ${q.cls}`}>{q.icon}</div>
+                <div className="quick-label">{q.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* GIVE CTA */}
+        <div className="section" style={{paddingTop: 20}}>
+          <div className="give-card">
+            <div className="give-icon">💝</div>
+            <div className="give-content">
+              <div className="give-title">Give &amp; Support</div>
+              <div className="give-sub">Tithe · Offering · Thanksgiving</div>
+            </div>
+            <div className="give-arr">›</div>
+          </div>
+        </div>
+
+        {/* EVENTS */}
+        <div className="section" style={{paddingTop: 20}}>
+          <div className="section-row">
+            <div className="section-title">Upcoming Events</div>
+            <div className="section-link">See all →</div>
+          </div>
+          <div className="event-list">
+            {[
+              { day:"06", mon:"Apr", name:"Youth Alive Service",      meta:"6:00 PM · Main Auditorium" },
+              { day:"13", mon:"Apr", name:"Men's Fellowship",         meta:"7:30 AM · Fellowship Hall" },
+              { day:"20", mon:"Apr", name:"Healing & Miracle Night",  meta:"5:00 PM · Outdoor Grounds" },
+            ].map((ev, i) => (
+              <div className="event-item" key={i}>
+                <div className="event-date-box">
+                  <div className="event-day">{ev.day}</div>
+                  <div className="event-mon">{ev.mon}</div>
+                </div>
+                <div className="event-info">
+                  <div className="event-name">{ev.name}</div>
+                  <div className="event-meta">{ev.meta}</div>
+                </div>
+                <div className="event-arr">›</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="spacer" />
+      </div>
+    </>
+  );
+
+  /* ── BIBLE SCREEN ── */
+  const BibleScreen = () => (
+    <>
+      <Header>
+        <div className="header-title">📖 Bible <em>Reader</em></div>
+        <div className="bible-search">
+          <span style={{fontSize:16}}>🔍</span>
+          <input placeholder="Search verse, book or theme…"
+            value={bibleSearch} onChange={e => setBibleSearch(e.target.value)} />
+        </div>
+      </Header>
+      <div className="scroll">
+        <div className="theme-chips">
+          {THEMES.map(t => (
+            <div key={t} className={`chip ${bibleTheme === t ? "active" : ""}`}
+              onClick={() => setBibleTheme(t)}>{t}</div>
+          ))}
+        </div>
+        <div className="bible-list">
+          {filteredBible.map((p, i) => (
+            <div className="bible-card" key={i}>
+              <div className="bible-card-top">
+                <div className="bible-ref">{p.ref}</div>
+                <div className="bible-theme-badge">{p.theme}</div>
+              </div>
+              <div className="bible-text">"{p.text}"</div>
+              <div className="bible-actions">
+                <button className="bible-action-btn bab-share">📤 Share</button>
+                <button className="bible-action-btn bab-copy">📋 Copy</button>
+              </div>
+            </div>
+          ))}
+          {filteredBible.length === 0 && (
+            <div style={{textAlign:"center", padding:"32px 0", color: B.textSoft}}>
+              No verses found. Try a different search or theme.
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+
+  /* ── SERMONS SCREEN ── */
+  const SermonsScreen = () => (
+    <>
+      <Header>
+        <div className="header-title">🎙️ Sermon <em>Notes</em></div>
+        <div className="inner-tabs">
+          <div className={`inner-tab ${innerTab==="sermons"?"active":""}`} onClick={()=>setInnerTab("sermons")}>Sermons</div>
+          <div className={`inner-tab ${innerTab==="notes"?"active":""}`} onClick={()=>setInnerTab("notes")}>My Notes</div>
+          <div className={`inner-tab ${innerTab==="saved"?"active":""}`} onClick={()=>setInnerTab("saved")}>Saved</div>
+        </div>
+      </Header>
+      <div className="scroll">
+        <div className="section">
+          <div className="sermon-list" style={{paddingBottom: 28}}>
+            {SERMONS.map((s) => (
+              <div className="sermon-card" key={s.id}>
+                <div className="sermon-card-top">
+                  <div className="sermon-tag-pill">{s.tag}</div>
+                  <div className="sermon-card-title">{s.title}</div>
+                  <div className="sermon-card-scripture">📖 {s.scripture}</div>
+                </div>
+                <div className="sermon-card-body">
+                  <div className="sermon-card-speaker">{s.speaker}</div>
+                  <div className="sermon-card-meta">{s.date} · {s.source}</div>
+                  <div className="sermon-notes-preview">
+                    {s.notes.slice(0, 3).map((note, ni) => (
+                      <div className="note-bullet" key={ni}>
+                        <div className="note-dot" />
+                        <span>{note}</span>
+                      </div>
+                    ))}
+                    {s.notes.length > 3 && (
+                      <div style={{fontSize:11, color: B.blue, fontWeight:600, paddingLeft:14, cursor:"pointer"}}>
+                        +{s.notes.length - 3} more notes →
+                      </div>
+                    )}
+                  </div>
+                  <div className="sermon-card-footer">
+                    <div style={{display:"flex", gap:14}}>
+                      <div className="sc-stat">⏱ {s.duration}</div>
+                      <div className="sc-stat">🔖 Save</div>
+                      <div className="sc-stat">📤 Share</div>
+                    </div>
+                    <div className="play-circle">▶</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
+  /* ── EVENTS SCREEN ── */
+  const EventsScreen = () => (
+    <>
+      <Header>
+        <div className="header-title">📅 Church <em>Events</em></div>
+      </Header>
+      <div className="scroll">
+        <div className="section">
+          {[
+            { day:"06", mon:"Apr", name:"Youth Alive Service", meta:"6:00 PM · Main Auditorium", desc:"An electrifying evening of worship, prayer and the Word for the youth." },
+            { day:"13", mon:"Apr", name:"Men's Fellowship Meeting", meta:"7:30 AM · Fellowship Hall", desc:"Monthly gathering for the men of NIC Assembly — prayer, accountability, and fellowship." },
+            { day:"20", mon:"Apr", name:"Healing & Miracle Night", meta:"5:00 PM · Outdoor Grounds", desc:"A special crusade night. Come expecting God to move in power." },
+            { day:"27", mon:"Apr", name:"Women's Ministry Sunday", meta:"9:00 AM · Main Sanctuary", desc:"Celebrating the women of NIC Assembly with a special service and programme." },
+            { day:"04", mon:"May", name:"Annual Assembly Week", meta:"All Week · Various Venues", desc:"Week-long celebration with prayer, revival meetings, and outdoor outreach." },
+          ].map((ev, i) => (
+            <div className="event-item" key={i} style={{marginBottom:12}}>
+              <div className="event-date-box">
+                <div className="event-day">{ev.day}</div>
+                <div className="event-mon">{ev.mon}</div>
+              </div>
+              <div className="event-info">
+                <div className="event-name">{ev.name}</div>
+                <div className="event-meta">{ev.meta}</div>
+                <div style={{fontSize:11, color: B.textSoft, marginTop:4, lineHeight:1.4}}>{ev.desc}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="spacer" />
+      </div>
+    </>
+  );
+
+  /* ── PROFILE SCREEN ── */
+  const ProfileScreen = () => (
+    <>
+      <Header>
+        <div className="header-title">👤 My <em>Profile</em></div>
+      </Header>
+      <div className="scroll">
+        <div style={{padding:"24px 20px", display:"flex", flexDirection:"column", alignItems:"center", gap:8}}>
+          <div style={{width:80, height:80, borderRadius:"50%", background:`linear-gradient(135deg, ${B.blueDeep}, ${B.blue})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:32, boxShadow:`0 6px 20px rgba(26,46,160,0.3)`}}>👤</div>
+          <div style={{fontFamily:"'Libre Baskerville', serif", fontSize:18, fontWeight:700, color:B.textDark}}>Kofi Mensah</div>
+          <div style={{fontSize:12, color:B.textSoft}}>kofi.mensah@email.com</div>
+          <div style={{background:`rgba(245,197,0,0.15)`, border:`1px solid rgba(245,197,0,0.4)`, color:"#7A6000", fontSize:11, fontWeight:700, padding:"4px 14px", borderRadius:10, letterSpacing:1, textTransform:"uppercase"}}>✓ Verified Member</div>
+        </div>
+        {[
+          {icon:"📋", label:"My Membership Card"},
+          {icon:"🙏", label:"Prayer Requests"},
+          {icon:"📖", label:"Saved Bible Verses"},
+          {icon:"🎙️", label:"Saved Sermons"},
+          {icon:"💝", label:"Giving History"},
+          {icon:"🔔", label:"Notification Settings"},
+          {icon:"🔒", label:"Change Password"},
+        ].map((item, i) => (
+          <div key={i} style={{margin:"0 20px 10px", background:"#fff", borderRadius:14, padding:"14px 16px", display:"flex", alignItems:"center", gap:14, boxShadow:`0 2px 10px rgba(26,46,160,0.07)`, border:`1px solid rgba(26,46,160,0.06)`, cursor:"pointer"}}>
+            <span style={{fontSize:22}}>{item.icon}</span>
+            <span style={{fontSize:14, fontWeight:500, color:B.textDark, flex:1}}>{item.label}</span>
+            <span style={{fontSize:16, color:B.textSoft}}>›</span>
+          </div>
+        ))}
+        <div style={{margin:"10px 20px 0"}}>
+          <button onClick={() => setAuthMode("welcome")} style={{width:"100%", height:48, borderRadius:14, background:`linear-gradient(135deg, ${B.blueDeep}, ${B.blue})`, border:"none", color:"#fff", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"'Plus Jakarta Sans', sans-serif"}}>
+            Sign Out
+          </button>
+        </div>
+        <div className="spacer" />
+      </div>
+    </>
+  );
+
+  /* ── SCREEN ROUTER ── */
+  if (authMode !== "app") {
+    return (
+      <div style={{minHeight:"100vh", background:`linear-gradient(135deg, #050a30 0%, #0a1560 50%, #1a2ea0 100%)`, display:"flex", alignItems:"center", justifyContent:"center", padding:24}}>
+        <style>{css}</style>
+        <div className="shell">
+          <div className="status-bar">
+            <span className="status-time">9:41</span>
+            <div className="status-right"><span>●●●●</span><span>WiFi</span><span>🔋</span></div>
+          </div>
+          <div className="scroll"><AuthView /></div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{minHeight:"100vh", background:`linear-gradient(135deg, #050a30 0%, #0a1560 50%, #1a2ea0 100%)`, display:"flex", alignItems:"center", justifyContent:"center", padding:24}}>
+      <style>{css}</style>
+      <div className="shell">
+        <div className="status-bar">
+          <span className="status-time">9:41</span>
+          <div className="status-right"><span>●●●●</span><span>WiFi</span><span>🔋</span></div>
+        </div>
+
+        {mainTab === "home"    && <HomeScreen />}
+        {mainTab === "bible"   && <BibleScreen />}
+        {mainTab === "sermon"  && <SermonsScreen />}
+        {mainTab === "events"  && <EventsScreen />}
+        {mainTab === "profile" && <ProfileScreen />}
+
+        <div className="bottom-nav">
+          {NAV_ITEMS.map(n => (
+            <div key={n.id} className={`nav-item ${mainTab===n.id?"active":""}`} onClick={()=>setMainTab(n.id)}>
+              <div className="nav-icon-wrap">{n.icon}</div>
+              <div className="nav-lbl">{n.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
