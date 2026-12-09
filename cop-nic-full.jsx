@@ -1191,8 +1191,8 @@ export default function App() {
       <div className="scroll">
         <div style={{padding:"24px 20px", display:"flex", flexDirection:"column", alignItems:"center", gap:8}}>
           <div style={{width:80, height:80, borderRadius:"50%", background:`linear-gradient(135deg, ${B.blueDeep}, ${B.blue})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:32, boxShadow:`0 6px 20px rgba(26,46,160,0.3)`}}>👤</div>
-          <div style={{fontFamily:"'Libre Baskerville', serif", fontSize:18, fontWeight:700, color:B.textDark}}>Kofi Mensah</div>
-          <div style={{fontSize:12, color:B.textSoft}}>kofi.mensah@email.com</div>
+          <div style={{fontFamily:"'Libre Baskerville', serif", fontSize:18, fontWeight:700, color:B.textDark}}>{currentUser?.user_metadata?.full_name || currentUser?.email?.split("@")[0] || "NIC Member"}</div>
+          <div style={{fontSize:12, color:B.textSoft}}>{currentUser?.email || ""}</div>
           <div style={{background:`rgba(245,197,0,0.15)`, border:`1px solid rgba(245,197,0,0.4)`, color:"#7A6000", fontSize:11, fontWeight:700, padding:"4px 14px", borderRadius:10, letterSpacing:1, textTransform:"uppercase"}}>✓ Verified Member</div>
         </div>
         {[
@@ -1211,7 +1211,7 @@ export default function App() {
           </div>
         ))}
         <div style={{margin:"10px 20px 0"}}>
-          <button onClick={() => setAuthMode("welcome")} style={{width:"100%", height:48, borderRadius:14, background:`linear-gradient(135deg, ${B.blueDeep}, ${B.blue})`, border:"none", color:"#fff", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"'Plus Jakarta Sans', sans-serif"}}>
+          <button onClick={handleSignOut} style={{width:"100%", height:48, borderRadius:14, background:`linear-gradient(135deg, ${B.blueDeep}, ${B.blue})`, border:"none", color:"#fff", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"'Plus Jakarta Sans', sans-serif"}}>
             Sign Out
           </button>
         </div>
