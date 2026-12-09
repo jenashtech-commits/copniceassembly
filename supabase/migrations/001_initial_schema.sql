@@ -52,6 +52,13 @@ create table if not exists public.saved_items (
   constraint saved_items_unique unique (user_id, item_type, item_id)
 );
 
+-- Existing Supabase projects may already contain events/sermons tables
+-- created by an earlier app version. Add the columns this migration relies on.
+alter table public.events
+  add column if not exists published boolean not null default false;
+alter table public.sermons
+  add column if not exists published boolean not null default false;
+
 create index if not exists events_published_starts_idx on public.events (published, starts_at);
 create index if not exists sermons_published_date_idx on public.sermons (published, sermon_date desc);
 create index if not exists prayer_requests_user_created_idx on public.prayer_requests (user_id, created_at desc);
