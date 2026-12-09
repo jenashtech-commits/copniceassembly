@@ -52,10 +52,24 @@ create table if not exists public.saved_items (
   constraint saved_items_unique unique (user_id, item_type, item_id)
 );
 
--- Existing Supabase projects may already contain events/sermons tables
--- created by an earlier app version. Add the columns this migration relies on.
+-- Compatibility for the older NIC events table already present in this project.
+-- Preserve its bigint IDs and original event_date/event_time/category fields.
 alter table public.events
-  add column if not exists published boolean not null default false;
+  add column if not exists description text,
+  add column if not exists starts_at timestamptz,
+  add column if not exists ends_at timestamptz,
+  add column if not exists image_url text,
+  add column if not exists published boolean not null default false,
+  add column if not exists created_by uuid references public.profiles(id) on delete set null,
+  add column if not exists updated_at timestamptz not null default now();
+
+-- Populate the new timestamp from the existing date without overwriting legacy fields.
+update public.events
+set starts_at = event_date::timestamp at time zone 'UTC'
+where starts_at is null and event_date is not null;
+
+-- Sermons is new in this project; this is safe whether it was just created
+-- above or already existed from an earlier attempt.
 alter table public.sermons
   add column if not exists published boolean not null default false;
 
