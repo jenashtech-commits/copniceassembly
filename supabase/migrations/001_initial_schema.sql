@@ -1,85 +1,53 @@
 -- NIC Assembly: initial application schema
 -- Apply in the Supabase SQL Editor for project nkvpaeshfsrnsyldixmd.
 -- Uses Supabase Auth identities; never expose the service-role key in the browser.
-
 create extension if not exists pgcrypto;
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  full_name text,
-  phone text,
+  full_name text, phone text,
   assembly_name text not null default 'NIC Assembly',
   membership_number text unique,
   role text not null default 'member' check (role in ('member', 'leader', 'admin')),
   account_status text not null default 'active' check (account_status in ('active', 'pending', 'suspended')),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
-
 create table if not exists public.events (
-  id uuid primary key default gen_random_uuid(),
-  title text not null,
-  description text,
-  location text,
-  starts_at timestamptz not null,
-  ends_at timestamptz,
-  image_url text,
-  published boolean not null default false,
-  created_by uuid references public.profiles(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
+  id uuid primary key default gen_random_uuid(), title text not null, description text, location text,
+  starts_at timestamptz not null, ends_at timestamptz, image_url text,
+  published boolean not null default false, created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   constraint events_valid_dates check (ends_at is null or ends_at >= starts_at)
 );
-
 create table if not exists public.sermons (
-  id uuid primary key default gen_random_uuid(),
-  title text not null,
-  speaker text,
-  scripture text,
-  sermon_date date not null default current_date,
-  category text,
+  id uuid primary key default gen_random_uuid(), title text not null, speaker text, scripture text,
+  sermon_date date not null default current_date, category text,
   duration_minutes integer check (duration_minutes is null or duration_minutes > 0),
-  summary text,
-  notes jsonb not null default '[]'::jsonb,
-  audio_url text,
-  published boolean not null default false,
-  created_by uuid references public.profiles(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  summary text, notes jsonb not null default '[]'::jsonb, audio_url text,
+  published boolean not null default false, created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
-
 create table if not exists public.prayer_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
-  title text,
-  request text not null,
-  is_confidential boolean not null default true,
+  title text, request text not null, is_confidential boolean not null default true,
   status text not null default 'submitted' check (status in ('submitted', 'praying', 'answered', 'closed')),
-  pastoral_response text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  pastoral_response text, created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
-
 create table if not exists public.giving_records (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete restrict,
   giving_type text not null check (giving_type in ('tithe', 'offering', 'thanksgiving', 'donation', 'other')),
-  amount numeric(12,2) not null check (amount > 0),
-  currency text not null default 'GHS',
-  reference text,
-  payment_method text,
+  amount numeric(12,2) not null check (amount > 0), currency text not null default 'GHS',
+  reference text, payment_method text,
   payment_status text not null default 'recorded' check (payment_status in ('pending', 'successful', 'failed', 'recorded')),
-  given_at timestamptz not null default now(),
-  created_at timestamptz not null default now()
+  given_at timestamptz not null default now(), created_at timestamptz not null default now()
 );
-
 create table if not exists public.saved_items (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
   item_type text not null check (item_type in ('sermon', 'bible_verse')),
-  item_id uuid,
-  item_data jsonb,
-  created_at timestamptz not null default now(),
+  item_id uuid, item_data jsonb, created_at timestamptz not null default now(),
   constraint saved_items_reference check (item_id is not null or item_data is not null),
   constraint saved_items_unique unique (user_id, item_type, item_id)
 );
@@ -90,34 +58,27 @@ create index if not exists prayer_requests_user_created_idx on public.prayer_req
 create index if not exists giving_records_user_date_idx on public.giving_records (user_id, given_at desc);
 create index if not exists saved_items_user_idx on public.saved_items (user_id, created_at desc);
 
--- Keep profile rows synchronized with Supabase Auth sign-ups.
 create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
+returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   insert into public.profiles (id, full_name)
-  values (
-    new.id,
-    nullif(trim(coalesce(new.raw_user_meta_data ->> 'full_name', '')), '')
-  )
+  values (new.id, nullif(trim(coalesce(new.raw_user_meta_data ->> 'full_name', '')), ''))
   on conflict (id) do nothing;
   return new;
 end;
 $$;
-
 drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute procedure public.handle_new_user();
+create trigger on_auth_user_created after insert on auth.users
+for each row execute procedure public.handle_new_user();
 
--- Prevent a member from granting themselves a privileged role or changing account status.
+-- Backfill profiles for accounts created before this migration.
+insert into public.profiles (id, full_name)
+select id, nullif(trim(coalesce(raw_user_meta_data ->> 'full_name', '')), '')
+from auth.users on conflict (id) do nothing;
+
 create or replace function public.protect_profile_privileges()
-returns trigger
-language plpgsql
-set search_path = ''
+returns trigger language plpgsql set search_path = ''
 as $$
 begin
   if auth.uid() is not null and auth.uid() = old.id then
@@ -131,11 +92,9 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists protect_profile_privileges_trigger on public.profiles;
-create trigger protect_profile_privileges_trigger
-  before update on public.profiles
-  for each row execute procedure public.protect_profile_privileges();
+create trigger protect_profile_privileges_trigger before update on public.profiles
+for each row execute procedure public.protect_profile_privileges();
 
 alter table public.profiles enable row level security;
 alter table public.events enable row level security;
@@ -144,45 +103,37 @@ alter table public.prayer_requests enable row level security;
 alter table public.giving_records enable row level security;
 alter table public.saved_items enable row level security;
 
--- Profiles: each signed-in member can view and update only their own basic profile.
 drop policy if exists "Members can view own profile" on public.profiles;
 create policy "Members can view own profile" on public.profiles
-  for select to authenticated using (id = (select auth.uid()));
+for select to authenticated using (id = (select auth.uid()));
 drop policy if exists "Members can update own profile" on public.profiles;
 create policy "Members can update own profile" on public.profiles
-  for update to authenticated using (id = (select auth.uid()))
-  with check (id = (select auth.uid()));
+for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
--- Published church content is readable by signed-in members.
 drop policy if exists "Authenticated members can read published events" on public.events;
 create policy "Authenticated members can read published events" on public.events
-  for select to authenticated using (published = true);
+for select to authenticated using (published = true);
 drop policy if exists "Authenticated members can read published sermons" on public.sermons;
 create policy "Authenticated members can read published sermons" on public.sermons
-  for select to authenticated using (published = true);
+for select to authenticated using (published = true);
 
--- Members can submit and view their own prayer requests.
 drop policy if exists "Members can view own prayer requests" on public.prayer_requests;
 create policy "Members can view own prayer requests" on public.prayer_requests
-  for select to authenticated using (user_id = (select auth.uid()));
+for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists "Members can submit own prayer requests" on public.prayer_requests;
 create policy "Members can submit own prayer requests" on public.prayer_requests
-  for insert to authenticated with check (user_id = (select auth.uid()));
+for insert to authenticated with check (user_id = (select auth.uid()));
 drop policy if exists "Members can edit own prayer requests" on public.prayer_requests;
 create policy "Members can edit own prayer requests" on public.prayer_requests
-  for update to authenticated using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
--- Giving records are private and read-only to members; trusted server/admin workflows write them.
 drop policy if exists "Members can view own giving records" on public.giving_records;
 create policy "Members can view own giving records" on public.giving_records
-  for select to authenticated using (user_id = (select auth.uid()));
+for select to authenticated using (user_id = (select auth.uid()));
 
--- Saved sermons and Bible passages belong to the signed-in member.
 drop policy if exists "Members can manage own saved items" on public.saved_items;
 create policy "Members can manage own saved items" on public.saved_items
-  for all to authenticated using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 grant usage on schema public to authenticated;
 grant select, update on public.profiles to authenticated;
