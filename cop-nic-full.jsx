@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase, isSupabaseConfigured } from "./src/lib/supabase.js";
 
 const LOGO_URL = "/mnt/user-data/uploads/1001386577.jpg";
 
@@ -785,6 +786,56 @@ export default function App() {
   const [bibleTheme, setBibleTheme] = useState("All");
   const [bibleSearch, setBibleSearch] = useState("");
   const [form, setForm] = useState({ name:"", email:"", password:"", confirm:"" });
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState("");
+  const [currentUser, setCurrentUser] = useState(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) setAuthMessage(error.message);
+      if (data && data.session) { setCurrentUser(data.session.user); setAuthMode("app"); }
+    });
+    const result = supabase.auth.onAuthStateChange((_event, session) => {
+      setCurrentUser(session ? session.user : null);
+      setAuthMode(session ? "app" : "welcome");
+    });
+    return () => result.data.subscription.unsubscribe();
+  }, []);
+
+  const handleSignIn = async () => {
+    setAuthMessage("");
+    if (!isSupabaseConfigured) { setAuthMessage("Account access is not configured yet. Please try again later."); return; }
+    if (!form.email.trim() || !form.password) { setAuthMessage("Enter your email address and password."); return; }
+    setAuthBusy(true);
+    const result = await supabase.auth.signInWithPassword({ email: form.email.trim(), password: form.password });
+    setAuthBusy(false);
+    if (result.error) { setAuthMessage(result.error.message); return; }
+    setCurrentUser(result.data.user);
+    setAuthMode("app");
+  };
+
+  const handleSignUp = async () => {
+    setAuthMessage("");
+    if (!isSupabaseConfigured) { setAuthMessage("Account registration is not configured yet. Please try again later."); return; }
+    if (!form.name.trim() || !form.email.trim() || !form.password) { setAuthMessage("Complete your name, email address and password."); return; }
+    if (form.password.length < 8) { setAuthMessage("Use a password with at least 8 characters."); return; }
+    if (form.password !== form.confirm) { setAuthMessage("Your passwords do not match."); return; }
+    setAuthBusy(true);
+    const result = await supabase.auth.signUp({ email: form.email.trim(), password: form.password, options: { data: { full_name: form.name.trim() } } });
+    setAuthBusy(false);
+    if (result.error) { setAuthMessage(result.error.message); return; }
+    if (result.data.session) { setCurrentUser(result.data.user); setAuthMode("app"); }
+    else setAuthMessage("Registration received. Check your email to confirm your account before signing in.");
+  };
+
+  const handleSignOut = async () => {
+    if (!supabase) { setAuthMode("welcome"); return; }
+    const result = await supabase.auth.signOut();
+    if (result.error) { setAuthMessage(result.error.message); return; }
+    setCurrentUser(null);
+    setAuthMode("welcome");
+  };
 
   const filteredBible = BIBLE_PASSAGES.filter(p => {
     const matchTheme = bibleTheme === "All" || p.theme === bibleTheme;
@@ -802,6 +853,8 @@ export default function App() {
       </div>
       <div className="auth-church-name">The Church of Pentecost</div>
       <div className="auth-assembly">NIC Assembly</div>
+
+      {authMessage && <div role="alert" style={{width:"100%",maxWidth:340,margin:"12px auto",padding:"11px 13px",borderRadius:12,background:"rgba(255,255,255,0.14)",color:"#fff",fontSize:12,lineHeight:1.5}}>{authMessage}</div>}
 
       <div className="auth-tabs">
         <div className={`auth-tab ${tab === "signin" ? "active" : ""}`}
@@ -828,9 +881,9 @@ export default function App() {
                 value={form.password} onChange={e => setForm({...form, password: e.target.value})} />
             </div>
           </div>
-          <div className="forgot-link">Forgot password?</div>
-          <button className="auth-btn" onClick={() => setAuthMode("app")}>
-            Sign In →
+          <div className="forgot-link" onClick={async () => { if (!isSupabaseConfigured) { setAuthMessage("Account access is not configured yet."); return; } if (!form.email.trim()) { setAuthMessage("Enter your email address first."); return; } const result = await supabase.auth.resetPasswordForEmail(form.email.trim()); setAuthMessage(result.error ? result.error.message : "Password reset instructions have been sent if the account exists."); }}>Forgot password?</div>
+          <button className="auth-btn" disabled={authBusy} onClick={handleSignIn}>
+            {authBusy ? "Please wait…" : "Sign In →"}
           </button>
           <div className="divider-row">
             <div className="divider-line" /><div className="divider-text">or continue with</div><div className="divider-line" />
@@ -884,8 +937,8 @@ export default function App() {
                 value={form.confirm} onChange={e => setForm({...form, confirm: e.target.value})} />
             </div>
           </div>
-          <button className="auth-btn" onClick={() => setAuthMode("app")}>
-            Create Account →
+          <button className="auth-btn" disabled={authBusy} onClick={handleSignUp}>
+            {authBusy ? "Creating account…" : "Create Account →"}
           </button>
           <div className="terms-text">
             By registering you agree to our <span>Terms of Service</span> and <span>Privacy Policy</span>
