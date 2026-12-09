@@ -1,0 +1,12 @@
+/* Global responsive foundation. Component-specific styling remains in cop-nic-full.jsx. */
+:root { color-scheme: light; font-synthesis: none; text-rendering: optimizeLegibility; }
+html, body, #root { min-height: 100%; width: 100%; }
+body { margin: 0; }
+button, input, textarea, select { font: inherit; }
+img { max-width: 100%; }
+@media (max-width: 600px) {
+  .shell { width: 100% !important; height: 100dvh !important; min-height: 100dvh !important; border-radius: 0 !important; box-shadow: none !important; }
+}
+@media (min-width: 601px) {
+  .shell { width: min(100%, 480px) !important; height: min(900px, calc(100dvh - 48px)) !important; }
+}
