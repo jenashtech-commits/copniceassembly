@@ -1040,8 +1040,7 @@ export default function App() {
                 <div className={`quick-icon ${q.cls}`}>{q.icon}</div>
                 <div className="quick-label">{q.label}</div>
               </div>
-            )})}
-            {!contentLoading && liveEvents.length === 0 && <div className="event-meta">No published upcoming events yet.</div>}
+            ))}
           </div>
         </div>
 
@@ -1068,23 +1067,25 @@ export default function App() {
             {!contentLoading && liveEvents.slice(0, 3).map((event) => {
               const dateValue = event.starts_at || event.event_date;
               const date = dateValue ? new Date(dateValue) : null;
-              const day = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-GB", { day:"2-digit" }) : "—";
-              const mon = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-GB", { month:"short" }) : "";
-              const time = event.event_time || (date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : "");
-              const ev = { day, mon, name:event.title, meta:[time, event.location].filter(Boolean).join(" · ") };
+              const validDate = date && !Number.isNaN(date.getTime());
+              const day = validDate ? date.toLocaleDateString("en-GB", { day:"2-digit" }) : "—";
+              const mon = validDate ? date.toLocaleDateString("en-GB", { month:"short" }) : "";
+              const time = event.event_time || (validDate ? date.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : "");
               return (
-              <div className="event-item" key={i}>
-                <div className="event-date-box">
-                  <div className="event-day">{ev.day}</div>
-                  <div className="event-mon">{ev.mon}</div>
+                <div className="event-item" key={event.id}>
+                  <div className="event-date-box">
+                    <div className="event-day">{day}</div>
+                    <div className="event-mon">{mon}</div>
+                  </div>
+                  <div className="event-info">
+                    <div className="event-name">{event.title}</div>
+                    <div className="event-meta">{[time, event.location].filter(Boolean).join(" · ")}</div>
+                  </div>
+                  <div className="event-arr">›</div>
                 </div>
-                <div className="event-info">
-                  <div className="event-name">{ev.name}</div>
-                  <div className="event-meta">{ev.meta}</div>
-                </div>
-                <div className="event-arr">›</div>
-              </div>
-            ))}
+              );
+            })}
+            {!contentLoading && liveEvents.length === 0 && <div className="event-meta">No published upcoming events yet.</div>}
           </div>
         </div>
         <div className="spacer" />
@@ -1202,29 +1203,27 @@ export default function App() {
       </Header>
       <div className="scroll">
         <div className="section">
+          {contentLoading && <div className="event-meta" style={{padding:16}}>Loading events…</div>}
           {liveEvents.map((event) => {
             const dateValue = event.starts_at || event.event_date;
             const date = dateValue ? new Date(dateValue) : null;
             const validDate = date && !Number.isNaN(date.getTime());
-            const ev = {
-              day: validDate ? date.toLocaleDateString("en-GB", {day:"2-digit"}) : "—",
-              mon: validDate ? date.toLocaleDateString("en-GB", {month:"short"}) : "",
-              name: event.title,
-              meta: [event.event_time || (validDate ? date.toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"}) : ""), event.location].filter(Boolean).join(" · "),
-              desc: event.description || ""
-            };
+            const day = validDate ? date.toLocaleDateString("en-GB", {day:"2-digit"}) : "—";
+            const mon = validDate ? date.toLocaleDateString("en-GB", {month:"short"}) : "";
+            const time = event.event_time || (validDate ? date.toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"}) : "");
             return (
-            <div className="event-item" key={i} style={{marginBottom:12}}>
-              <div className="event-date-box">
-                <div className="event-day">{ev.day}</div>
-                <div className="event-mon">{ev.mon}</div>
+              <div className="event-item" key={event.id} style={{marginBottom:12}}>
+                <div className="event-date-box">
+                  <div className="event-day">{day}</div>
+                  <div className="event-mon">{mon}</div>
+                </div>
+                <div className="event-info">
+                  <div className="event-name">{event.title}</div>
+                  <div className="event-meta">{[time, event.location].filter(Boolean).join(" · ")}</div>
+                  {event.description && <div style={{fontSize:11, color:B.textSoft, marginTop:4, lineHeight:1.4}}>{event.description}</div>}
+                </div>
               </div>
-              <div className="event-info">
-                <div className="event-name">{ev.name}</div>
-                <div className="event-meta">{ev.meta}</div>
-                <div style={{fontSize:11, color: B.textSoft, marginTop:4, lineHeight:1.4}}>{ev.desc}</div>
-              </div>
-            </div>
+            );
           })}
           {!contentLoading && liveEvents.length === 0 && <div className="event-meta" style={{padding:16}}>{contentError ? "Events are temporarily unavailable." : "No published events yet."}</div>}
         </div>
