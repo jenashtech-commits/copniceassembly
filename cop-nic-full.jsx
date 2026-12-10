@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { supabase, isSupabaseConfigured } from "./src/lib/supabase.js";
 
 const LOGO_URL = "";
