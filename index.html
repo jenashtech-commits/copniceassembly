@@ -1242,13 +1242,13 @@ const Data = {
       DB.events=(eventsResult.data||[]).map(mapEvent);
       const categories=new Map((categoryResult.data||[]).map(x=>[x.path,x.category]));
       const publicUrl=(path)=>sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
-      const cleanTitle=(name)=>name.replace(/^\\d{10,}-/,'').replace(/\\.[^.]+$/,'').replace(/[-_]+/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+      const cleanTitle=(name)=>name.replace(/^\d{10,}-/,'').replace(/^a\d+-\d+-/,'').replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
       DB.flyers=(flyerFiles.data||[])
         .filter(x=>x.name && x.id && !x.name.startsWith('.'))
         .map(x=>({id:x.name,title:cleanTitle(x.name),type:categories.get(x.name)||'other',cap:'',img:publicUrl(x.name),grad:'a',date:Date.parse(x.created_at||x.updated_at)||0}));
       DB.gallery=(galleryFiles.data||[])
         .filter(x=>x.name && x.id && !x.name.startsWith('.'))
-        .map(x=>{const path='gallery/'+x.name;return {id:path,title:cleanTitle(x.name),programme:'',album:'legacy',img:publicUrl(path),date:Date.parse(x.created_at||x.updated_at)||0};});
+        .map(x=>{const path='gallery/'+x.name;const album=(x.name.match(/^(a\d+)-/)||[])[1]||'legacy';return {id:path,title:cleanTitle(x.name),programme:'',album,img:publicUrl(path),date:Date.parse(x.created_at||x.updated_at)||0};});
       const [sermonsResult,mediaResult,officersResult]=await Promise.all([
         sb.from('sermons').select('*').eq('published',true).order('sermon_date',{ascending:false}),
         sb.from('media').select('*').eq('published',true).order('created_at',{ascending:false}),
@@ -1636,7 +1636,9 @@ async async function publishFlyer(){
     if(LIVE){
       let image_url=null;
       if(flyerFile){
-        const path=Date.now()+'-'+flyerFile.name.replace(/[^\w.\-]/g,'_');
+        const ext=(flyerFile.name.match(/\.[^.]+$/)||['.jpg'])[0];
+        const slug=title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+        const path=Date.now()+'-'+slug+ext;
         const up=await sb.storage.from('flyers').upload(path,flyerFile,{upsert:false});
         if(up.error) throw up.error;
         image_url=sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
@@ -1770,7 +1772,9 @@ async function uploadGallery(){
       prog.textContent=`Uploading ${i+1} of ${galFiles.length}…`;
       const f=galFiles[i];
       if(LIVE){
-        const path='gallery/'+album+'-'+i+'-'+f.name.replace(/[^\w.\-]/g,'_');
+        const ext=(f.name.match(/\.[^.]+$/)||['.jpg'])[0];
+        const slug=(title||programme||'gallery-photo').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+        const path='gallery/'+album+'-'+i+'-'+slug+ext;
         const up=await sb.storage.from('flyers').upload(path,f); if(up.error) throw up.error;
         const url=sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
         // Gallery photos are stored directly in the existing flyers bucket under gallery/.
