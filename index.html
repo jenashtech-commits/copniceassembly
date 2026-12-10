@@ -2416,92 +2416,85 @@ function goldFill(ctx,x0,y0,x1,y1){const g=ctx.createLinearGradient(x0,y0,x1,y1)
 function star(ctx,x,y,r,col){ctx.save();ctx.fillStyle=col;ctx.beginPath();for(let i=0;i<10;i++){const ang=Math.PI/5*i-Math.PI/2;const rr=i%2?r*0.42:r;ctx.lineTo(x+Math.cos(ang)*rr,y+Math.sin(ang)*rr);}ctx.closePath();ctx.fill();ctx.restore();}
 function balloon(ctx,x,y,r,col){ctx.save();ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,r,r*1.2,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(x-6,y+r*1.18);ctx.lineTo(x+6,y+r*1.18);ctx.lineTo(x,y+r*1.2+12);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+r*1.2+12);ctx.quadraticCurveTo(x+20,y+r*2,x,y+r*2.7);ctx.stroke();ctx.globalAlpha=.45;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x-r*0.35,y-r*0.4,r*0.16,r*0.27,-0.5,0,7);ctx.fill();ctx.restore();}
 function drawBday(){
-  const c=document.getElementById('bdayCanvas'), ctx=c.getContext('2d'), W=c.width, H=c.height, t=bTemplates[bTmpl];
-  const accent=t.accent, fancy=t.gold;
-  // background
-  const g=ctx.createLinearGradient(0,0,W*0.4,H);
-  if(t.bg.length>2){g.addColorStop(0,t.bg[0]);g.addColorStop(.55,t.bg[1]);g.addColorStop(1,t.bg[2]);}
-  else{g.addColorStop(0,t.bg[0]);g.addColorStop(1,t.bg[1]);}
-  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  const gl=ctx.createRadialGradient(W/2,120,40,W/2,120,560); gl.addColorStop(0,accent+'55'); gl.addColorStop(1,accent+'00');
-  ctx.fillStyle=gl; ctx.fillRect(0,0,W,560);
-  // decorations
-  ctx.save();
-  if(t.deco==='stars'){ for(let i=0;i<42;i++){ctx.globalAlpha=.3+Math.random()*.6; star(ctx,Math.random()*W,Math.random()*H,3+Math.random()*9,accent);} }
-  else if(t.deco==='rays'){ ctx.globalAlpha=.10; for(let a=-6;a<=6;a++){ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(W/2,90);ctx.lineTo(W/2+a*90-30,H);ctx.lineTo(W/2+a*90+30,H);ctx.closePath();ctx.fill();} }
-  else if(t.deco==='bokeh'){ const cl=['#ffffff','#3f63ec',accent]; for(let i=0;i<26;i++){ctx.globalAlpha=.06+Math.random()*.12;ctx.fillStyle=cl[i%3];ctx.beginPath();ctx.arc(Math.random()*W,Math.random()*H,20+Math.random()*60,0,7);ctx.fill();} }
-  else { const cl=[accent,'#ffffff','#3f63ec']; for(let i=0;i<46;i++){ctx.globalAlpha=.08+Math.random()*.14;ctx.fillStyle=cl[i%3];const r=6+Math.random()*16;ctx.beginPath();ctx.arc(Math.random()*W,Math.random()*H,r,0,7);ctx.fill();} }
-  ctx.restore();
-  if(t.deco==='balloons'){ balloon(ctx,150,250,54,accent); balloon(ctx,W-150,210,50,'#ffffff'); balloon(ctx,W-235,330,40,accent); balloon(ctx,235,360,38,'#ffffff'); }
-  // ornamental frame
-  ctx.save();
-  ctx.strokeStyle = fancy?goldFill(ctx,40,40,W-40,H-40):accent; ctx.lineWidth=8; roundRect(ctx,42,42,W-84,H-84,46); ctx.stroke();
-  ctx.globalAlpha=.7; ctx.lineWidth=2.5; roundRect(ctx,66,66,W-132,H-132,34); ctx.stroke();
-  ctx.restore();
-  ctx.save(); ctx.strokeStyle=accent; ctx.fillStyle=accent; ctx.lineWidth=4;
-  [[66,66,1,1],[W-66,66,-1,1],[66,H-66,1,-1],[W-66,H-66,-1,-1]].forEach(p=>{const x=p[0],y=p[1],sx=p[2],sy=p[3];
-    ctx.beginPath(); ctx.moveTo(x+sx*70,y); ctx.quadraticCurveTo(x,y,x,y+sy*70); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x,y,7,0,7); ctx.fill();});
-  ctx.restore();
-  ctx.textAlign='center';
-  // logo
-  if(logoImg.complete){const ls=140, ly=176;
-    ctx.save(); ctx.shadowColor='rgba(0,0,0,.35)'; ctx.shadowBlur=22;
-    ctx.beginPath();ctx.arc(W/2,ly,ls/2+16,0,7);ctx.fillStyle=fancy?goldFill(ctx,W/2-90,ly-90,W/2+90,ly+90):accent;ctx.fill();
-    ctx.shadowBlur=0; ctx.beginPath();ctx.arc(W/2,ly,ls/2+7,0,7);ctx.fillStyle='#fff';ctx.fill();
-    ctx.drawImage(logoImg,W/2-ls/2,ly-ls/2,ls,ls); ctx.restore();}
-  ctx.fillStyle='rgba(255,255,255,.82)';ctx.font='700 30px "Plus Jakarta Sans",sans-serif';
-  ctx.fillText('THE CHURCH OF PENTECOST · NIC ASSEMBLY',W/2,300);
-  // greeting (script)
-  const greet=(document.getElementById('bTitle').value||'Happy Birthday');
-  ctx.save(); ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=16;ctx.shadowOffsetY=4;
-  ctx.fillStyle=fancy?goldFill(ctx,W/2-300,360,W/2+300,440):accent;
-  let gsz=130; ctx.font=gsz+'px "Great Vibes", cursive';
-  while(ctx.measureText(greet).width>W-200 && gsz>60){gsz-=6;ctx.font=gsz+'px "Great Vibes", cursive';}
-  ctx.fillText(greet,W/2,442); ctx.restore();
-  // photo
-  const cx=W/2, cy=702, rad=196;
-  ctx.save(); ctx.shadowColor=accent; ctx.shadowBlur=46;
-  ctx.beginPath();ctx.arc(cx,cy,rad+18,0,7);ctx.fillStyle=fancy?goldFill(ctx,cx-rad,cy-rad,cx+rad,cy+rad):accent;ctx.fill(); ctx.restore();
-  ctx.beginPath();ctx.arc(cx,cy,rad+7,0,7);ctx.fillStyle='#fff';ctx.fill();
-  ctx.save();ctx.beginPath();ctx.arc(cx,cy,rad,0,7);ctx.clip();
-  if(bPhotoImg&&bPhotoImg.complete){const ir=bPhotoImg.width/bPhotoImg.height;let sw,sh,sx,sy;if(ir>1){sh=bPhotoImg.height;sw=sh;sx=(bPhotoImg.width-sw)/2;sy=0;}else{sw=bPhotoImg.width;sh=sw;sx=0;sy=(bPhotoImg.height-sh)/2;}ctx.drawImage(bPhotoImg,sx,sy,sw,sh,cx-rad,cy-rad,rad*2,rad*2);}
-  else{const pg=ctx.createLinearGradient(cx-rad,cy-rad,cx+rad,cy+rad);pg.addColorStop(0,t.bg[0]);pg.addColorStop(1,t.bg[t.bg.length-1]);ctx.fillStyle=pg;ctx.fillRect(cx-rad,cy-rad,rad*2,rad*2);ctx.fillStyle='rgba(255,255,255,.6)';ctx.font='130px sans-serif';ctx.fillText('🎂',cx,cy+46);}
-  ctx.restore();
-  // office + name
+  const c=document.getElementById('bdayCanvas'), ctx=c.getContext('2d'), W=c.width, H=c.height;
+  const palettes=[
+    {bg:'#101b36',panel:'#18294b',ink:'#fff9eb',muted:'#d8d2c4',gold:'#d9b66f',soft:'#f4e6c5'},
+    {bg:'#111827',panel:'#202d3c',ink:'#fffaf0',muted:'#d7dce2',gold:'#c9a96e',soft:'#f0dfbd'},
+    {bg:'#172554',panel:'#203b70',ink:'#ffffff',muted:'#dce7ff',gold:'#e8c56e',soft:'#fff0c2'},
+    {bg:'#321b2c',panel:'#4a293e',ink:'#fff8f2',muted:'#ead6df',gold:'#e7bd91',soft:'#f8e1ce'},
+    {bg:'#f4f0e8',panel:'#e9e1d3',ink:'#1b2638',muted:'#596273',gold:'#a77c3e',soft:'#d9c49e'},
+    {bg:'#102f32',panel:'#1b4545',ink:'#f8f6ed',muted:'#c9d9d2',gold:'#d6bd7a',soft:'#f0e5c5'}
+  ];
+  const p=palettes[bTmpl]||palettes[0];
+  const name=(document.getElementById('bName').value||'Celebrant').trim();
   const office=document.getElementById('bOffice').value.trim();
   const position=document.getElementById('bPosition').value.trim();
-  const name=document.getElementById('bName').value||'Celebrant';
-  const display=(office?office+' ':'')+name;
-  ctx.fillStyle='#fff';
-  let ns=66; ctx.font='700 '+ns+'px "Playfair Display", serif';
-  while(ctx.measureText(display).width>W-200 && ns>34){ns-=4;ctx.font='700 '+ns+'px "Playfair Display", serif';}
-  ctx.fillText(display,W/2,985);
-  // position pill
-  let yAfter=1006;
-  if(position){
-    ctx.font='700 30px "Plus Jakarta Sans",sans-serif';
-    const txt=position.toUpperCase(), pw=ctx.measureText(txt).width, padx=28, ph=54, py=1012;
-    ctx.fillStyle=fancy?goldFill(ctx,W/2-pw/2-padx,py,W/2+pw/2+padx,py+ph):accent;
-    roundRect(ctx,W/2-pw/2-padx,py,pw+padx*2,ph,ph/2);ctx.fill();
-    ctx.fillStyle=t.bg[0];ctx.fillText(txt,W/2,py+37);
-    yAfter=1092;
+  const greet=(document.getElementById('bTitle').value||'Happy Birthday').trim();
+  const age=document.getElementById('bAge').value.trim();
+  const date=document.getElementById('bDate').value.trim();
+  const message=(document.getElementById('bMsg').value||'').trim();
+  const isLight=bTmpl===4;
+  const line=(x1,y1,x2,y2,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+  const fit=(txt,fontFamily,maxWidth,start,min)=>{let z=start;ctx.font='700 '+z+'px '+fontFamily;while(ctx.measureText(txt).width>maxWidth&&z>min){z-=3;ctx.font='700 '+z+'px '+fontFamily;}return z;};
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=p.bg;ctx.fillRect(0,0,W,H);
+  const glow=ctx.createRadialGradient(W*.78,H*.12,20,W*.78,H*.12,760);
+  glow.addColorStop(0,p.panel);glow.addColorStop(1,p.bg);ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+  // Restrained editorial frame and gold side accent.
+  ctx.fillStyle=p.gold;ctx.fillRect(0,0,18,H);
+  ctx.strokeStyle=p.gold;ctx.lineWidth=3;ctx.strokeRect(54,54,W-108,H-108);
+  ctx.globalAlpha=.38;ctx.lineWidth=1.5;ctx.strokeRect(72,72,W-144,H-144);ctx.globalAlpha=1;
+  // Brand lockup.
+  if(logoImg.complete&&logoImg.naturalWidth){
+    ctx.save();ctx.beginPath();ctx.arc(W/2,164,70,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+    ctx.drawImage(logoImg,W/2-60,104,120,120);ctx.restore();
   }
-  // age / date
-  const age=document.getElementById('bAge').value.trim(), date=document.getElementById('bDate').value.trim();
-  let sub=''; if(age) sub='Celebrating '+age+' Years'; if(date) sub+=(sub?'   ·   ':'')+date;
-  if(sub){ctx.fillStyle=accent;ctx.font='600 36px "Plus Jakarta Sans",sans-serif';ctx.fillText(sub,W/2,yAfter+22);}
-  // divider with diamond
-  const dy=yAfter+(sub?62:30);
-  ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.globalAlpha=.85;
-  ctx.beginPath();ctx.moveTo(W/2-180,dy);ctx.lineTo(W/2-28,dy);ctx.moveTo(W/2+28,dy);ctx.lineTo(W/2+180,dy);ctx.stroke();
-  ctx.globalAlpha=1;ctx.fillStyle=accent;ctx.save();ctx.translate(W/2,dy);ctx.rotate(Math.PI/4);ctx.fillRect(-8,-8,16,16);ctx.restore();
-  // message
-  ctx.fillStyle='rgba(255,255,255,.94)';ctx.font='italic 34px "Plus Jakarta Sans",sans-serif';
-  wrap(ctx,document.getElementById('bMsg').value||'',W/2,dy+56,W-300,48);
-  // footer
-  ctx.fillStyle=accent;ctx.font='700 26px "Plus Jakarta Sans",sans-serif';
-  ctx.fillText('From your NIC Assembly family ✦ copnicassembly@gmail.com',W/2,H-64);
+  ctx.textAlign='center';ctx.fillStyle=p.muted;ctx.font='600 25px "Plus Jakarta Sans",sans-serif';
+  ctx.fillText('THE CHURCH OF PENTECOST  •  NIC ASSEMBLY',W/2,286);
+  line(W/2-105,322,W/2+105,322,p.gold,3);
+  // Greeting with a clean serif display style.
+  ctx.fillStyle=p.gold;ctx.font='italic 76px "Playfair Display",Georgia,serif';
+  ctx.fillText(greet.toUpperCase(),W/2,414, W-170);
+  ctx.fillStyle=p.ink;ctx.font='500 26px "Plus Jakarta Sans",sans-serif';
+  ctx.fillText('CELEBRATING A LIFE OF GRACE',W/2,466);
+  // Portrait frame.
+  const cx=W/2,cy=696,rad=184;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=32;ctx.beginPath();ctx.arc(cx,cy,rad+15,0,Math.PI*2);ctx.fillStyle=p.gold;ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.arc(cx,cy,rad+6,0,Math.PI*2);ctx.fillStyle=p.ink;ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.clip();
+  if(bPhotoImg&&bPhotoImg.complete&&bPhotoImg.naturalWidth){
+    const iw=bPhotoImg.width,ih=bPhotoImg.height,scale=Math.max((rad*2)/iw,(rad*2)/ih),sw=iw*scale,sh=ih*scale;
+    ctx.drawImage(bPhotoImg,cx-sw/2,cy-sh/2,sw,sh);
+  }else{
+    const pg=ctx.createLinearGradient(cx-rad,cy-rad,cx+rad,cy+rad);pg.addColorStop(0,p.panel);pg.addColorStop(1,p.bg);
+    ctx.fillStyle=pg;ctx.fillRect(cx-rad,cy-rad,rad*2,rad*2);
+    ctx.fillStyle=p.soft;ctx.font='120px sans-serif';ctx.fillText('✦',cx,cy+42);
+  }
+  ctx.restore();
+  // Celebrant name and role.
+  const display=(office?office+' ':'')+name;
+  ctx.fillStyle=p.ink;const ns=fit(display,'"Playfair Display",Georgia,serif',W-170,66,34);
+  ctx.font='700 '+ns+'px "Playfair Display",Georgia,serif';ctx.fillText(display,W/2,956);
+  let y=1000;
+  if(position){
+    ctx.font='700 24px "Plus Jakarta Sans",sans-serif';
+    const label=position.toUpperCase(),pw=Math.min(ctx.measureText(label).width+58,W-180);
+    roundRect(ctx,W/2-pw/2,982,pw,54,27);ctx.fillStyle=p.gold;ctx.fill();
+    ctx.fillStyle=isLight?p.bg:'#182238';ctx.fillText(label,W/2,1018);y=1070;
+  }
+  const details=[age?'CELEBRATING '+age+' YEARS':'',date].filter(Boolean).join('   •   ');
+  if(details){ctx.fillStyle=p.gold;ctx.font='600 29px "Plus Jakarta Sans",sans-serif';ctx.fillText(details,W/2,y+10,W-180);y+=58;}
+  line(W/2-150,y+20,W/2+150,y+20,p.gold,2);
+  // Message, wrapped and centered.
+  ctx.fillStyle=p.ink;ctx.font='italic 29px "Playfair Display",Georgia,serif';
+  const words=message.split(/\s+/);let row='',rows=[];
+  words.forEach(word=>{const test=row?row+' '+word:word;if(ctx.measureText(test).width>W-230&&row){rows.push(row);row=word;}else row=test;});
+  if(row)rows.push(row);
+  rows.slice(0,3).forEach((txt,i)=>ctx.fillText(txt,W/2,y+78+i*42,W-210));
+  ctx.fillStyle=p.muted;ctx.font='600 20px "Plus Jakarta Sans",sans-serif';
+  ctx.fillText('WITH LOVE FROM YOUR NIC ASSEMBLY FAMILY',W/2,H-116);
+  ctx.fillStyle=p.gold;ctx.font='500 19px "Plus Jakarta Sans",sans-serif';
+  ctx.fillText('copnicassembly@gmail.com',W/2,H-82);
 }
 function downloadBday(){
   drawBday();
