@@ -1870,9 +1870,13 @@ async function saveMedia(){
       if(!file_url){toast('Upload a file or paste a link','err');return;}
     }
     if(LIVE){
-      if(kind!=='sermon') throw new Error('The connected database currently supports sermon publishing only. Songs, articles and PDFs need a separate content store.');
-      const ins=await sb.from('sermons').insert({title,speaker:sub||null,summary:bodyVal||null,audio_url:file_url,published:true});
-      if(ins.error) throw ins.error;
+      if(kind==='sermon'){
+        const ins=await sb.from('sermons').insert({title,speaker:sub||null,summary:bodyVal||null,audio_url:file_url,published:true});
+        if(ins.error) throw ins.error;
+      }else{
+        const ins=await sb.from('media').insert({kind,title,subtitle:sub||null,body:bodyVal||null,file_url,published:true});
+        if(ins.error) throw ins.error;
+      }
     }
     else { DB.media.push({id:Date.now(),kind,title,sub,body:bodyVal,url:file_url,date:Date.now()}); await saveDemo(); }
     await Data.loadContent(); closeModal('mediaModal'); renderMedia();
@@ -1885,8 +1889,10 @@ async function deleteMedia(id){
   if(!await confirmDialog('Delete this item? This cannot be undone.')) return;
   try{
     if(LIVE){ const m=DB.media.find(x=>String(x.id)===String(id));
-      const {error}=await sb.from('sermons').delete().eq('id',id); if(error) throw error;
-      if(m&&m.url&&m.url.includes('/flyers/')){ try{ const p=decodeURIComponent(m.url.split('/flyers/')[1].split('?')[0]); await sb.storage.from('flyers').remove([p]); }catch(e){} }
+      if(!m) throw new Error('Media item not found. Refresh and try again.');
+      const table=m.kind==='sermon'?'sermons':'media';
+      const {error}=await sb.from(table).delete().eq('id',id); if(error) throw error;
+      if(m.url&&m.url.includes('/flyers/')){ try{ const p=decodeURIComponent(m.url.split('/flyers/')[1].split('?')[0]); await sb.storage.from('flyers').remove([p]); }catch(e){} }
     }else{ DB.media=DB.media.filter(x=>String(x.id)!==String(id)); await saveDemo(); }
     await Data.loadContent(); renderMedia(); toast('Deleted 🗑️','ok');
   }catch(e){ toast(e.message||'Could not delete','err'); }
@@ -2093,7 +2099,7 @@ async function deleteOfficer(id){
 const FBPAGE='https://www.facebook.com/copnicassembly';
 const YTCHANNEL='https://www.youtube.com/@theCoPNICAssembly';
 const YT_CHANNEL_ID='UCzAsTvjrOydHUBrnPzSMSag'; // auto-shows the channel's current live stream
-function currentLive(){ return DB.media.find(m=>m.kind==='live'); }
+function currentLive(){ return DB.media.find(m=>m.kind==='article'&&m.sub==='Live stream'); }
 function liveEmbed(url){
   if(!url) return {src:'',provider:''};
   const m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|live\/|embed\/|shorts\/|v\/))([\w-]{6,})/);
@@ -2131,8 +2137,8 @@ async async function saveLive(){
   if(!/^https?:\/\//.test(url)){toast('Paste a valid Facebook video link','err');return;}
   try{
     if(LIVE){
-      await sb.from('media').delete().eq('kind','live');
-      const ins=await sb.from('media').insert({kind:'live',title,file_url:url}); if(ins.error) throw ins.error;
+      const old=await sb.from('media').delete().eq('kind','article').eq('subtitle','Live stream'); if(old.error) throw old.error;
+      const ins=await sb.from('media').insert({kind:'article',title,subtitle:'Live stream',body:url,file_url:url,published:true}); if(ins.error) throw ins.error;
     }else{
       DB.media=DB.media.filter(m=>m.kind!=='live');
       DB.media.unshift({id:Date.now(),kind:'live',title,sub:'',body:null,url,date:Date.now()}); await saveDemo();
@@ -2146,7 +2152,7 @@ async function endLive(){
   if(!isAdmin()) return;
   if(!await confirmDialog('End the live stream in the app?')) return;
   try{
-    if(LIVE){ const {error}=await sb.from('media').delete().eq('kind','live'); if(error) throw error; }
+    if(LIVE){ const {error}=await sb.from('media').delete().eq('kind','article').eq('subtitle','Live stream'); if(error) throw error; }
     else { DB.media=DB.media.filter(m=>m.kind!=='live'); await saveDemo(); }
     await Data.loadContent(); renderLive(); renderMedia();
     toast('Live stream ended','ok');
