@@ -1251,7 +1251,9 @@ const Data = {
         .map(x=>{const path='gallery/'+x.name;return {id:path,title:cleanTitle(x.name),programme:'',album:'legacy',img:publicUrl(path),date:Date.parse(x.created_at||x.updated_at)||0};});
       // These content areas have no corresponding tables in the existing database.
       // Keep them empty rather than issuing failing queries or showing fabricated records.
-      DB.media=[];
+      const sermonsResult=await sb.from('sermons').select('*').eq('published',true).order('sermon_date',{ascending:false});
+      if(sermonsResult.error) console.error('Sermons could not be loaded:',sermonsResult.error.message);
+      DB.media=(sermonsResult.data||[]).map(x=>({id:x.id,kind:'sermon',title:x.title,sub:x.speaker||x.scripture||'',body:x.summary||'',url:x.audio_url||null,date:Date.parse(x.created_at)||Date.parse(x.sermon_date)||0}));
       DB.officers=[];
       await this.loadDonations();
     }else{
@@ -1262,8 +1264,9 @@ const Data = {
   },
   async loadDonations(){
     if(LIVE && session && session.role==='admin'){
-      const d=await sb.from('donations').select('*').order('created_at',{ascending:false});
-      DB.donations=(d.data||[]).map(mapDon);
+      const d=await sb.from('giving_records').select('id,giving_type,amount,created_at,given_at,payment_status').eq('payment_status','successful').order('created_at',{ascending:false});
+      if(d.error){console.error('Giving records could not be loaded:',d.error.message);DB.donations=[];return;}
+      DB.donations=(d.data||[]).map(x=>({id:x.id,name:'Member contribution',fund:x.giving_type,amount:Number(x.amount),date:Date.parse(x.created_at||x.given_at)||0}));
     }
   },
   async restoreSession(){
@@ -1555,7 +1558,7 @@ async function saveEvent(){
   const t=document.getElementById('evTitle').value.trim();
   const d=document.getElementById('evDate').value;
   if(!t||!d){toast('Title and date required','err');return;}
-  const ev={title:t,event_date:d,event_time:document.getElementById('evTime').value,location:document.getElementById('evLoc').value,category:document.getElementById('evCat').value};
+  const ev={title:t,event_date:d,event_time:document.getElementById('evTime').value,location:document.getElementById('evLoc').value,category:document.getElementById('evCat').value,published:true};
   try{
     if(LIVE){ const {error}=await sb.from('events').insert(ev); if(error) throw error; }
     else { DB.events.push(mapEvent({...ev,id:Date.now()})); await saveDemo(); }
@@ -1859,7 +1862,11 @@ async function saveMedia(){
       }
       if(!file_url){toast('Upload a file or paste a link','err');return;}
     }
-    if(LIVE){ const ins=await sb.from('media').insert({kind,title,subtitle:sub,body:bodyVal,file_url}); if(ins.error) throw ins.error; }
+    if(LIVE){
+      if(kind!=='sermon') throw new Error('The connected database currently supports sermon publishing only. Songs, articles and PDFs need a separate content store.');
+      const ins=await sb.from('sermons').insert({title,speaker:sub||null,summary:bodyVal||null,audio_url:file_url,published:true});
+      if(ins.error) throw ins.error;
+    }
     else { DB.media.push({id:Date.now(),kind,title,sub,body:bodyVal,url:file_url,date:Date.now()}); await saveDemo(); }
     await Data.loadContent(); closeModal('mediaModal'); renderMedia();
     document.getElementById('mdTitle').value='';document.getElementById('mdSub').value='';document.getElementById('mdBody').value='';document.getElementById('mdLink').value='';mdFileObj=null;
@@ -1871,7 +1878,7 @@ async function deleteMedia(id){
   if(!await confirmDialog('Delete this item? This cannot be undone.')) return;
   try{
     if(LIVE){ const m=DB.media.find(x=>String(x.id)===String(id));
-      const {error}=await sb.from('media').delete().eq('id',id); if(error) throw error;
+      const {error}=await sb.from('sermons').delete().eq('id',id); if(error) throw error;
       if(m&&m.url&&m.url.includes('/flyers/')){ try{ const p=decodeURIComponent(m.url.split('/flyers/')[1].split('?')[0]); await sb.storage.from('flyers').remove([p]); }catch(e){} }
     }else{ DB.media=DB.media.filter(x=>String(x.id)!==String(id)); await saveDemo(); }
     await Data.loadContent(); renderMedia(); toast('Deleted 🗑️','ok');
