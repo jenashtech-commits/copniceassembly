@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "The Church of Pentecost — NIC Assembly",
+  "short_name": "NIC Assembly",
+  "description": "The official digital home of The Church of Pentecost, NIC Assembly.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7ff",
+  "theme_color": "#11267e",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
