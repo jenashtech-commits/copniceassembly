@@ -1230,18 +1230,29 @@ async function saveDemo(){ await store.set('nic_db', JSON.stringify({flyers:DB.f
 const Data = {
   async loadContent(){
     if(LIVE){
-      const [f,e,gal,med,off] = await Promise.all([
-        sb.from('flyers').select('*').order('created_at',{ascending:false}),
-        sb.from('events').select('*').order('event_date',{ascending:true}),
-        sb.from('gallery').select('*').order('created_at',{ascending:false}),
-        sb.from('media').select('*').order('created_at',{ascending:false}),
-        sb.from('officers').select('*').order('sort',{ascending:true})
+      // This project uses the public "flyers" Storage bucket and the
+      // flyer_categories index; it does not have separate flyers/gallery tables.
+      const [eventsResult, flyerFiles, galleryFiles, categoryResult] = await Promise.all([
+        sb.from('events').select('*').eq('published',true).order('event_date',{ascending:true}),
+        sb.storage.from('flyers').list('',{limit:1000,sortBy:{column:'created_at',order:'desc'}}),
+        sb.storage.from('flyers').list('gallery',{limit:1000,sortBy:{column:'created_at',order:'desc'}}),
+        sb.from('flyer_categories').select('path,category')
       ]);
-      DB.flyers=(f.data||[]).map(mapFlyer);
-      DB.events=(e.data||[]).map(mapEvent);
-      DB.gallery=(gal.data||[]).map(mapGal);
-      DB.media=(med.data||[]).map(mapMedia);
-      DB.officers=(off.data||[]).map(mapOfficer);
+      if(eventsResult.error) console.error('Events could not be loaded:',eventsResult.error.message);
+      DB.events=(eventsResult.data||[]).map(mapEvent);
+      const categories=new Map((categoryResult.data||[]).map(x=>[x.path,x.category]));
+      const publicUrl=(path)=>sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
+      const cleanTitle=(name)=>name.replace(/^\\d{10,}-/,'').replace(/\\.[^.]+$/,'').replace(/[-_]+/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+      DB.flyers=(flyerFiles.data||[])
+        .filter(x=>x.name && x.id && !x.name.startsWith('.'))
+        .map(x=>({id:x.name,title:cleanTitle(x.name),type:categories.get(x.name)||'other',cap:'',img:publicUrl(x.name),grad:'a',date:Date.parse(x.created_at||x.updated_at)||0}));
+      DB.gallery=(galleryFiles.data||[])
+        .filter(x=>x.name && x.id && !x.name.startsWith('.'))
+        .map(x=>{const path='gallery/'+x.name;return {id:path,title:cleanTitle(x.name),programme:'',album:'legacy',img:publicUrl(path),date:Date.parse(x.created_at||x.updated_at)||0};});
+      // These content areas have no corresponding tables in the existing database.
+      // Keep them empty rather than issuing failing queries or showing fabricated records.
+      DB.media=[];
+      DB.officers=[];
       await this.loadDonations();
     }else{
       const raw=await store.get('nic_db');
