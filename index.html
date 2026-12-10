@@ -437,6 +437,19 @@ footer a:hover{color:var(--yellow-2)}
   .nav-inner{padding:10px 16px}
   main{padding:0 16px}
 }
+
+/* WhatsApp-inspired fixed bottom app navigation */
+body{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+.app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
+.app-bottom-nav button{appearance:none;border:0;background:transparent;color:#727b9d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px 2px;font:600 .69rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;border-radius:12px;transition:color .18s,background .18s}
+.app-bottom-nav button .bn-icon{display:grid;place-items:center;width:42px;height:27px;border-radius:18px;font-size:1.35rem;line-height:1;color:inherit}
+.app-bottom-nav button.active{color:var(--blue);font-weight:800}
+.app-bottom-nav button.active .bn-icon{background:var(--blue-soft)}
+.profile-card{max-width:620px;margin-top:24px;padding:24px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-sm)}
+.profile-avatar{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--blue),var(--blue-3));color:#fff;font-size:1.35rem;font-weight:800;margin-bottom:16px}
+.profile-card h3{font-size:1.25rem;margin-bottom:5px}.profile-meta{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:18px}
+@media(min-width:900px){.app-bottom-nav{max-width:620px;left:50%;right:auto;transform:translateX(-50%);bottom:16px;border:1px solid var(--line);border-radius:20px;padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));box-shadow:0 12px 35px rgba(17,38,126,.18)}}
+@media(max-width:560px){body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}.app-bottom-nav{padding-left:8px;padding-right:8px}.app-bottom-nav button{font-size:.66rem}}
 </style>
 </head>
 <body>
@@ -825,6 +838,16 @@ footer a:hover{color:var(--yellow-2)}
   </div>
 </section>
 
+<!-- ============ PROFILE ============ -->
+<section class="view" id="view-profile">
+  <div class="section profile-section">
+    <span class="kicker">👤 My Account</span>
+    <h2 class="sec-title">My Profile</h2>
+    <p class="sec-sub">Your NIC Assembly account and membership details.</p>
+    <div class="profile-card" id="profileCard"></div>
+  </div>
+</section>
+
 <!-- ============ CONTACT ============ -->
 <section class="view" id="view-contact">
   <div class="section">
@@ -875,6 +898,16 @@ footer a:hover{color:var(--yellow-2)}
   </div>
 </section>
 </main>
+
+<!-- FIXED MOBILE-STYLE APP NAVIGATION -->
+<nav class="app-bottom-nav" id="appBottomNav" aria-label="Main navigation">
+  <button type="button" data-bottom="officers" onclick="go('officers')" aria-label="Officers"><span class="bn-icon">♙</span><span>Officers</span></button>
+  <button type="button" data-bottom="media" onclick="go('media')" aria-label="Media"><span class="bn-icon">♫</span><span>Media</span></button>
+  <button type="button" data-bottom="profile" onclick="go('profile')" aria-label="Profile"><span class="bn-icon">☻</span><span>Profile</span></button>
+  <button type="button" data-bottom="home" onclick="go('home')" aria-label="Home" class="active"><span class="bn-icon">⌂</span><span>Home</span></button>
+</nav>
+
+
 
 <!-- FOOTER -->
 <footer>
@@ -1281,10 +1314,13 @@ const Data = {
 /* ---------- routing ---------- */
 function go(v){
   if(v==='birthday' && !isAdmin()){ toast('Birthday cards are for the media team only','err'); v='home'; }
-  if(!['home','contact','live'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
+  if(!['home','contact','live','profile'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
   document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
-  document.getElementById('view-'+v).classList.add('active');
+  const target=document.getElementById('view-'+v);
+  if(!target){ toast('This section is not available yet','err'); return; }
+  target.classList.add('active');
   document.querySelectorAll('.nav-links a[data-v]').forEach(a=>a.classList.toggle('active', a.dataset.v===v));
+  document.querySelectorAll('#appBottomNav [data-bottom]').forEach(b=>b.classList.toggle('active',b.dataset.bottom===v));
   document.getElementById('navLinks').classList.remove('open');
   window.scrollTo({top:0,behavior:'smooth'});
   if(v==='calendar') renderCalendar();
@@ -1292,6 +1328,19 @@ function go(v){
   if(v==='live') renderLive();
   if(v==='officers') renderOfficers();
   if(v==='assistant') aiWelcome();
+  if(v==='profile') renderProfile();
+}
+function renderProfile(){
+  const card=document.getElementById('profileCard');
+  if(!card)return;
+  if(!session){
+    card.innerHTML='<div class="profile-avatar">?</div><h3>Welcome to NIC Assembly</h3><p class="profile-meta">Sign in to view your member profile and account details.</p><button class="btn btn-primary" onclick="openAuth()">Login / Sign Up</button>';
+    return;
+  }
+  const initials=(session.name||'Member').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+  const safeName=String(session.name||'Member').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safeEmail=String(session.email||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  card.innerHTML='<div class="profile-avatar">'+initials+'</div><h3>'+safeName+'</h3><p class="profile-meta">'+(safeEmail||'NIC Assembly member')+'<br>Account type: '+(isAdmin()?'Administrator':'Member')+'</p><button class="btn btn-ghost" onclick="logout()">Sign Out</button>';
 }
 
 /* ---------- ministries ---------- */
