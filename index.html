@@ -1501,7 +1501,8 @@ async function processPayment(){
       channels:['card','mobile_money','bank'],
       metadata:{custom_fields:[
         {display_name:'Donor',variable_name:'donor',value:document.getElementById('donName').value||'Anonymous'},
-        {display_name:'Fund',variable_name:'fund',value:donFund}
+        {display_name:'Fund',variable_name:'fund',value:donFund},
+        {display_name:'Contact',variable_name:'contact',value:document.getElementById('donContact').value||''}
       ]},
       callback:function(resp){ verifyPaystack(resp.reference); },
       onClose:function(){ toast('Payment window closed'); }
