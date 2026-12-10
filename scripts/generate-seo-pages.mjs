@@ -107,6 +107,32 @@ await fs.mkdir(path.join(OUT,"sermons"),{recursive:true});
 await fs.writeFile(path.join(OUT,"events","index.html"),eventIndex);
 await fs.writeFile(path.join(OUT,"sermons","index.html"),sermonIndex);
 
-const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url=>`  <url><loc>${escapeHtml(url)}</loc></url>`).join("\n")}\n  <url><loc>${SITE}/events/</loc></url>\n  <url><loc>${SITE}/sermons/</loc></url>\n</urlset>\n`;
+
+const ministries = [
+  ["🧒","Children's Ministry"],
+  ["🔥","Youth Ministry"],
+  ["📣","Evangelism Ministry"],
+  ["🌸","Women's Ministry"],
+  ["🛡️","PEMEM"],
+  ["🏙️","HUM"],
+  ["👑","Chieftaincy Ministry"],
+  ["⛓️","Prisons Ministry"],
+  ["💼","Pent Guilds"],
+  ["🎓","SOM"],
+  ["✝️","Chaplaincy Ministry"]
+];
+const ministryCards = ministries.map(([icon,name]) =>
+  `<div class="item"><h2>${escapeHtml(icon)} ${escapeHtml(name)}</h2></div>`
+).join("");
+const ministryIndex = layout({
+  title:"Ministries | The Church of Pentecost — NIC Assembly",
+  description:"Explore the ministries of The Church of Pentecost, NIC Assembly, Ghana. There is a place for everyone to grow, connect and serve.",
+  canonical:`${SITE}/ministries/`,
+  body:`<div class="kicker">Grow · Connect · Serve</div><h1>Our Ministries</h1><p>There's a place for everyone to grow, connect and serve.</p><p>Explore the ministries of The Church of Pentecost, NIC Assembly.</p>${ministryCards}`
+});
+await fs.mkdir(path.join(OUT,"ministries"),{recursive:true});
+await fs.writeFile(path.join(OUT,"ministries","index.html"),ministryIndex);
+
+const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url=>`  <url><loc>${escapeHtml(url)}</loc></url>`).join("\n")}\n  <url><loc>${SITE}/events/</loc></url>\n  <url><loc>${SITE}/sermons/</loc></url>\n  <url><loc>${SITE}/ministries/</loc></url>\n</urlset>\n`;
 await fs.writeFile(path.join(OUT,"sitemap.xml"),xml);
 console.log(`Generated SEO pages: ${events.length} events, ${sermons.length} sermons; sitemap URLs: ${urls.length+2}.`);
