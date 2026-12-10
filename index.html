@@ -2005,7 +2005,9 @@ async function aiSend(preset){
   aiBusy=true; const btn=document.getElementById('aiSendBtn'); if(btn) btn.disabled=true;
   const row=aiAppend('assistant','',true);
   try{
-    const r=await fetch(CONFIG.AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:aiHistory.slice(-12)})});
+    const {data:{session:aiSession}}=await sb.auth.getSession();
+    if(!aiSession) throw new Error('not_authenticated');
+    const r=await fetch(CONFIG.AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+aiSession.access_token},body:JSON.stringify({messages:aiHistory.slice(-12)})});
     if(!r.ok) throw new Error(r.status===503?'not_configured':'unavailable');
     const data=await r.json();
     const reply=(data.reply||'').trim()||'I\u2019m not sure how to answer that. Could you rephrase?';
@@ -2014,7 +2016,9 @@ async function aiSend(preset){
   }catch(e){
     const msg = e.message==='not_configured'
       ? 'The assistant isn\u2019t switched on yet. Please check back soon. 🙏'
-      : 'Sorry, the assistant is unavailable right now. Please try again later.';
+      : e.message==='not_authenticated'
+        ? 'Please sign in again to use the Faith Assistant.'
+        : 'Sorry, the assistant is unavailable right now. Please try again later.';
     if(row) row.querySelector('.ai-bubble').innerHTML=msg;
   }finally{ aiBusy=false; if(btn) btn.disabled=false; const c=document.getElementById('aiChat'); if(c) c.scrollTop=c.scrollHeight; }
 }
