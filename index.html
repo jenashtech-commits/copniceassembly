@@ -338,6 +338,14 @@ footer a:hover{color:var(--yellow-2)}
 .media-body audio{width:100%;margin-top:12px}
 .media-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .media-actions .btn{padding:9px 15px;font-size:.86rem}
+.media-album{align-items:flex-start}
+.album-track-list{display:grid;gap:10px;margin-top:14px}
+.album-track{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 12px;background:#f7f9ff;border:1px solid var(--line);border-radius:12px}
+.album-track-title{font-size:.92rem;font-weight:700;color:var(--ink);min-width:0}
+.album-track-title span{color:var(--blue);margin-right:4px}
+.album-track audio{grid-column:1/-1;width:100%;max-width:100%}
+.album-track .btn{grid-column:2;grid-row:1;padding:6px 9px;font-size:.8rem}
+#mdAlbumPreview{max-height:180px;overflow:auto;padding:8px 10px;background:#f7f9ff;border-radius:10px}
 @media(max-width:920px){.gallery-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:560px){.gallery-grid{grid-template-columns:repeat(2,1fr)} .media-item{flex-direction:column}}
 /* LIVE */
@@ -1122,15 +1130,25 @@ footer a:hover{color:var(--yellow-2)}
         <option value="pdf">Document (PDF)</option>
       </select>
     </div>
-    <div class="field"><label>Title</label><input type="text" id="mdTitle" placeholder="e.g. Walking in Faith"></div>
+    <div class="field" id="mdSingleTitleWrap"><label>Title</label><input type="text" id="mdTitle" placeholder="e.g. Walking in Faith"></div>
     <div class="field" id="mdSubWrap"><label id="mdSubLabel">Speaker</label><input type="text" id="mdSub" placeholder="e.g. Pastor Mensah"></div>
+    <div id="mdAlbumWrap" style="display:none">
+      <div class="field"><label>Album title</label><input type="text" id="mdAlbumTitle" placeholder="e.g. Songs of Praise, Vol. 1"></div>
+      <div class="field"><label>Artist / Worship Leader</label><input type="text" id="mdAlbumArtist" placeholder="e.g. NIC Assembly Worship Team"></div>
+      <div class="field"><label>Select all album tracks</label>
+        <div class="photo-drop" onclick="document.getElementById('mdAlbumFiles').click()" id="mdAlbumDrop">🎵 Choose multiple audio tracks</div>
+        <input type="file" id="mdAlbumFiles" class="hidden" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" multiple onchange="previewAlbumFiles(event)">
+      </div>
+      <div id="mdAlbumPreview" style="font-size:.84rem;color:var(--muted);margin:8px 0"></div>
+      <div id="mdAlbumProgress" style="font-size:.84rem;color:var(--blue);font-weight:700;margin:8px 0" role="status"></div>
+    </div>
     <div class="field" id="mdBodyWrap" style="display:none"><label>Article text</label><textarea id="mdBody" rows="6" placeholder="Write or paste the article here..."></textarea></div>
     <div class="field" id="mdFileWrap"><label id="mdFileLabel">Audio file (MP3)</label>
       <div class="photo-drop" onclick="document.getElementById('mdFile').click()" id="mdDrop">⬆️ Tap to upload file</div>
       <input type="file" id="mdFile" class="hidden" accept="audio/*" onchange="previewMediaFile(event)">
     </div>
     <div class="field" id="mdLinkWrap"><label id="mdLinkLabel">…or paste a link (YouTube, Facebook, SoundCloud, Drive)</label><input type="url" id="mdLink" placeholder="https://..."></div>
-    <button class="btn btn-primary btn-block" onclick="saveMedia()" style="padding:14px">Publish 📢</button>
+    <button class="btn btn-primary btn-block" id="mdPublishBtn" onclick="saveMedia()" style="padding:14px">Publish 📢</button>
   </div>
 </div>
 
@@ -1245,7 +1263,7 @@ const mapFlyer = r => ({id:r.id,title:r.title,type:r.type,cap:r.caption,img:r.im
 const mapEvent = r => ({id:r.id,title:r.title,date:r.event_date,time:r.event_time,loc:r.location,cat:r.category});
 const mapDon   = r => ({id:r.id,name:r.donor_name,fund:r.fund,amount:Number(r.amount),date:Date.parse(r.created_at)});
 const mapGal   = r => ({id:r.id,title:r.title,programme:r.programme,album:r.album_id,img:r.image_url,date:Date.parse(r.created_at)});
-const mapMedia = r => ({id:r.id,kind:r.kind,title:r.title,sub:r.subtitle,body:r.body,url:r.file_url,date:Date.parse(r.created_at)});
+const mapMedia = r => ({id:r.id,kind:r.kind,title:r.title,sub:r.subtitle,body:r.body,url:r.file_url,albumId:r.album_id||null,albumTitle:r.album_title||null,trackNumber:r.track_number||null,date:Date.parse(r.created_at)});
 const mapOfficer = r => ({id:r.id,name:r.name,designation:r.designation,position:r.position,phone:r.phone,photo:r.photo_url,sort:r.sort==null?100:r.sort});
 const OFFICERS_SEED=[
   {name:"Elder Kofi Ferni Anyan",designation:"Elder",phone:"0242383694",sort:1},
@@ -1934,13 +1952,35 @@ async function deleteGallery(id){
 /* ============================================================
    MEDIA (sermons, songs, articles, PDFs)
    ============================================================ */
-let mediaFilter='all', mdFileObj=null;
+let mediaFilter='all', mdFileObj=null, mdAlbumFiles=[];
 function isAudioUrl(u){ return /\.(mp3|m4a|ogg|wav|aac)(\?|$)/i.test(u||'') || /\/flyers\/media\//.test(u||''); }
 function renderMedia(){
   const box=document.getElementById('mediaList');
   let list=[...DB.media].filter(m=>m.kind!=='live').sort((a,b)=>(b.date||0)-(a.date||0));
   if(mediaFilter!=='all') list=list.filter(m=>m.kind===mediaFilter);
-  box.innerHTML=list.length?list.map(mediaCard).join(''):emptyState('🎧','Nothing here yet','Sermons, songs, articles and documents will appear here.');
+  const songs=list.filter(m=>m.kind==='song');
+  const others=list.filter(m=>m.kind!=='song');
+  const albumMap=new Map(), singleSongs=[];
+  songs.forEach(track=>{
+    if(!track.albumId){singleSongs.push(track);return;}
+    if(!albumMap.has(track.albumId)) albumMap.set(track.albumId,[]);
+    albumMap.get(track.albumId).push(track);
+  });
+  const albumHtml=[...albumMap.values()].map(mediaAlbumCard).join('');
+  const html=[...others.map(mediaCard).join(''),albumHtml,singleSongs.map(mediaCard).join('')].join('');
+  box.innerHTML=html||emptyState('🎧','Nothing here yet','Sermons, songs, articles and documents will appear here.');
+}
+function mediaAlbumCard(tracks){
+  const ordered=[...tracks].sort((a,b)=>(a.trackNumber||0)-(b.trackNumber||0));
+  const first=ordered[0], title=first.albumTitle||first.title, artist=first.sub||'NIC Assembly';
+  return `<div class="media-item media-album"><div class="media-ic">💿</div><div class="media-body">
+    <h3>${esc(title)}</h3><p class="m-sub">${esc(artist)} · ${ordered.length} tracks</p>
+    <div class="album-track-list">${ordered.map((track,index)=>`<div class="album-track">
+      <div class="album-track-title"><span>${track.trackNumber||index+1}.</span> ${esc(track.title)}</div>
+      ${track.url&&isAudioUrl(track.url)?`<audio controls preload="none" src="${track.url}"></audio>`:track.url?`<a href="${track.url}" target="_blank" rel="noopener">Listen ↗</a>`:''}
+      ${isAdmin()?`<button class="btn btn-ghost" onclick="deleteMedia('${track.id}')" title="Delete track">🗑</button>`:''}
+    </div>`).join('')}</div>
+  </div></div>`;
 }
 function mediaCard(m){
   const icons={sermon:'🎙️',song:'🎵',article:'📰',pdf:'📄'};
@@ -1959,22 +1999,92 @@ function mediaCard(m){
 }
 function filterMedia(t,btn){ mediaFilter=t; document.querySelectorAll('#mediaTabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderMedia(); }
 function openArticle(id){ const m=DB.media.find(x=>String(x.id)===String(id)); if(!m)return; document.getElementById('artTitle').textContent=m.title; document.getElementById('artSub').textContent=m.sub||''; document.getElementById('artBody').textContent=m.body||''; openModal('articleModal'); }
-function openMediaModal(){ if(!isAdmin()){toast('Staff access required','err');return;} mdFileObj=null; document.getElementById('mdDrop').textContent='⬆️ Tap to upload file'; mediaKindUI(); openModal('mediaModal'); }
+function openMediaModal(){
+  if(!isAdmin()){toast('Staff access required','err');return;}
+  mdFileObj=null; mdAlbumFiles=[];
+  document.getElementById('mdDrop').textContent='⬆️ Tap to upload file';
+  document.getElementById('mdAlbumDrop').textContent='🎵 Choose multiple audio tracks';
+  document.getElementById('mdAlbumPreview').textContent='';
+  document.getElementById('mdAlbumProgress').textContent='';
+  document.getElementById('mdAlbumFiles').value='';
+  document.getElementById('mdAlbumTitle').value='';
+  document.getElementById('mdAlbumArtist').value='';
+  mediaKindUI(); openModal('mediaModal');
+}
 function mediaKindUI(){
   const k=document.getElementById('mdKind').value;
-  const article=k==='article', pdf=k==='pdf', audio=(k==='sermon'||k==='song');
+  const article=k==='article', pdf=k==='pdf', song=k==='song';
+  document.getElementById('mdAlbumWrap').style.display=song?'block':'none';
+  document.getElementById('mdSingleTitleWrap').style.display=song?'none':'block';
+  document.getElementById('mdSubWrap').style.display=song?'none':'block';
   document.getElementById('mdBodyWrap').style.display=article?'block':'none';
-  document.getElementById('mdFileWrap').style.display=article?'none':'block';
-  document.getElementById('mdLinkWrap').style.display=article?'none':'block';
-  document.getElementById('mdSubLabel').textContent=(k==='song')?'Artist / Singer':(article?'Author':'Speaker');
+  document.getElementById('mdFileWrap').style.display=(article||song)?'none':'block';
+  document.getElementById('mdLinkWrap').style.display=(article||song)?'none':'block';
+  document.getElementById('mdSubLabel').textContent=article?'Author':'Speaker';
   document.getElementById('mdFileLabel').textContent=pdf?'PDF file':'Audio file (MP3)';
   document.getElementById('mdLinkLabel').textContent=pdf?'…or paste a link to the document':'…or paste a link (YouTube, Facebook, SoundCloud, Drive)';
-  document.getElementById('mdFile').setAttribute('accept', pdf?'application/pdf':'audio/*');
+  document.getElementById('mdFile').setAttribute('accept',pdf?'application/pdf':'audio/*');
 }
 function previewMediaFile(e){ mdFileObj=e.target.files[0]||null; document.getElementById('mdDrop').textContent=mdFileObj?('✅ '+mdFileObj.name):'⬆️ Tap to upload file'; }
+function previewAlbumFiles(e){
+  mdAlbumFiles=Array.from(e.target.files||[]).filter(file=>file.type.startsWith('audio/')||/\.(mp3|m4a|wav|ogg|aac)$/i.test(file.name));
+  const preview=document.getElementById('mdAlbumPreview');
+  document.getElementById('mdAlbumDrop').textContent=mdAlbumFiles.length?`🎵 ${mdAlbumFiles.length} track(s) selected`:'🎵 Choose multiple audio tracks';
+  preview.innerHTML=mdAlbumFiles.length?mdAlbumFiles.map((file,index)=>`<div>${index+1}. ${esc(file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '))}</div>`).join(''):'No tracks selected yet.';
+  if((e.target.files||[]).length!==mdAlbumFiles.length) toast('Only audio files can be added to an album','err');
+}
+async function saveMusicAlbum(){
+  const albumTitle=document.getElementById('mdAlbumTitle').value.trim();
+  const artist=document.getElementById('mdAlbumArtist').value.trim();
+  if(!albumTitle){toast('Enter the album title','err');return;}
+  if(!artist){toast('Enter the artist or worship team','err');return;}
+  if(!mdAlbumFiles.length){toast('Choose at least one audio track','err');return;}
+  const albumId='album-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  const progress=document.getElementById('mdAlbumProgress');
+  const button=document.getElementById('mdPublishBtn');
+  const uploadedPaths=[], rows=[];
+  button.disabled=true; button.textContent='Uploading album…';
+  try{
+    for(let i=0;i<mdAlbumFiles.length;i++){
+      const file=mdAlbumFiles[i];
+      const trackTitle=file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||`Track ${i+1}`;
+      progress.textContent=`Uploading track ${i+1} of ${mdAlbumFiles.length}: ${trackTitle}`;
+      let fileUrl;
+      if(LIVE){
+        const safeName=file.name.replace(/[^\w.\-]/g,'_');
+        const path=`media/albums/${albumId}/${String(i+1).padStart(2,'0')}-${safeName}`;
+        const up=await sb.storage.from('flyers').upload(path,file,{upsert:false,contentType:file.type||'audio/mpeg'});
+        if(up.error) throw up.error;
+        uploadedPaths.push(path);
+        fileUrl=sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
+      }else{
+        fileUrl=await fileToDataURL(file);
+      }
+      rows.push({kind:'song',title:trackTitle,subtitle:artist,body:null,file_url:fileUrl,album_id:albumId,album_title:albumTitle,track_number:i+1});
+    }
+    progress.textContent='Saving album and track list…';
+    if(LIVE){
+      const ins=await sb.from('media').insert(rows);
+      if(ins.error) throw ins.error;
+    }else{
+      rows.forEach((row,index)=>DB.media.push({id:Date.now()+index,kind:row.kind,title:row.title,sub:row.subtitle,body:null,url:row.file_url,albumId:row.album_id,albumTitle:row.album_title,trackNumber:row.track_number,date:Date.now()+index}));
+      await saveDemo();
+    }
+    await Data.loadContent(); closeModal('mediaModal'); renderMedia();
+    mdAlbumFiles=[]; progress.textContent='';
+    toast(`Album published with ${rows.length} tracks 🎵`,'ok');
+  }catch(e){
+    if(LIVE&&uploadedPaths.length) await sb.storage.from('flyers').remove(uploadedPaths);
+    progress.textContent='';
+    toast(e.message||'Album upload failed','err');
+  }finally{
+    button.disabled=false; button.textContent='Publish 📢';
+  }
+}
 async function saveMedia(){
   if(!isAdmin()){toast('Staff access required','err');return;}
   const kind=document.getElementById('mdKind').value;
+  if(kind==='song'){await saveMusicAlbum();return;}
   const title=document.getElementById('mdTitle').value.trim();
   if(!title){toast('Enter a title','err');return;}
   const sub=document.getElementById('mdSub').value.trim();
