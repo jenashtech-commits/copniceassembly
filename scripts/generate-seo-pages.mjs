@@ -121,9 +121,21 @@ const ministries = [
   ["🎓","SOM"],
   ["✝️","Chaplaincy Ministry"]
 ];
-const ministryCards = ministries.map(([icon,name]) =>
-  `<div class="item"><h2>${escapeHtml(icon)} ${escapeHtml(name)}</h2></div>`
-).join("");
+const ministryCards = [];
+const ministryUrls = [];
+for (const [icon, name] of ministries) {
+  const slug = slugify(name);
+  const route = `/ministries/${slug}/`;
+  const canonical = SITE + route;
+  const description = `${name} at The Church of Pentecost, NIC Assembly, Ghana. Explore this ministry and find out how to connect with the assembly.`;
+  const body = `<div class="kicker">NIC Assembly · Ministry</div><h1>${escapeHtml(icon)} ${escapeHtml(name)}</h1><p>${escapeHtml(description)}</p><p>For current activities, participation and ministry enquiries, please contact The Church of Pentecost, NIC Assembly.</p><p><a href="/ministries/">Explore all NIC Assembly ministries</a></p>`;
+  const jsonLd = { "@context":"https://schema.org", "@type":"WebPage", name:`${name} | NIC Assembly`, description, url:canonical, isPartOf:{ "@type":"WebSite", name:"The Church of Pentecost — NIC Assembly", url:SITE } };
+  const dir = path.join(OUT, "ministries", slug);
+  await fs.mkdir(dir, { recursive:true });
+  await fs.writeFile(path.join(dir,"index.html"), layout({title:`${name} | The Church of Pentecost — NIC Assembly`,description,canonical,body,jsonLd}));
+  ministryCards.push(`<a class="item" href="${route}"><h2>${escapeHtml(icon)} ${escapeHtml(name)}</h2><p>Learn more about this ministry at NIC Assembly.</p></a>`);
+  ministryUrls.push(canonical);
+}
 const ministryIndex = layout({
   title:"Ministries | The Church of Pentecost — NIC Assembly",
   description:"Explore the ministries of The Church of Pentecost, NIC Assembly, Ghana. There is a place for everyone to grow, connect and serve.",
@@ -135,4 +147,4 @@ await fs.writeFile(path.join(OUT,"ministries","index.html"),ministryIndex);
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url=>`  <url><loc>${escapeHtml(url)}</loc></url>`).join("\n")}\n  <url><loc>${SITE}/events/</loc></url>\n  <url><loc>${SITE}/sermons/</loc></url>\n  <url><loc>${SITE}/ministries/</loc></url>\n</urlset>\n`;
 await fs.writeFile(path.join(OUT,"sitemap.xml"),xml);
-console.log(`Generated SEO pages: ${events.length} events, ${sermons.length} sermons; sitemap URLs: ${urls.length+2}.`);
+console.log(`Generated SEO pages: ${events.length} events, ${sermons.length} sermons, ${ministryUrls.length} ministries; sitemap URLs: ${urls.length+ministryUrls.length+3}.`);
