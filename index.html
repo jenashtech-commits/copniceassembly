@@ -1140,8 +1140,8 @@ const CONFIG = {
   SUPABASE_URL:        "https://nkvpaeshfsrnsyldixmd.supabase.co",   // your Supabase project URL
   SUPABASE_ANON_KEY:   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rdnBhZXNoZnNybnN5bGRpeG1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1NjMyNjgsImV4cCI6MjA5NjEzOTI2OH0.DGg3g6wpXbFVkfMzWlku_KSwoFCc7c-4j5vSzRwmoP0",   // anon / public key (safe in browser)
   PAYSTACK_PUBLIC_KEY: "pk_live_b64c2ccf2a20c5d12790a229905f5b74f49f4908",   // Paystack PUBLIC key
-  VERIFY_URL:          "/.netlify/functions/verify-payment",  // serverless verify endpoint
-  AI_URL:              "/.netlify/functions/ai-assistant"      // serverless AI assistant endpoint
+  VERIFY_URL:          "/api/verify-payment",  // serverless verify endpoint
+  AI_URL:              "/api/ai-assistant"      // serverless AI assistant endpoint
 };
 const LIVE     = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && window.supabase);
 const PAY_LIVE = !!(CONFIG.PAYSTACK_PUBLIC_KEY && window.PaystackPop);
@@ -1249,12 +1249,19 @@ const Data = {
       DB.gallery=(galleryFiles.data||[])
         .filter(x=>x.name && x.id && !x.name.startsWith('.'))
         .map(x=>{const path='gallery/'+x.name;return {id:path,title:cleanTitle(x.name),programme:'',album:'legacy',img:publicUrl(path),date:Date.parse(x.created_at||x.updated_at)||0};});
-      // These content areas have no corresponding tables in the existing database.
-      // Keep them empty rather than issuing failing queries or showing fabricated records.
-      const sermonsResult=await sb.from('sermons').select('*').eq('published',true).order('sermon_date',{ascending:false});
+      const [sermonsResult,mediaResult,officersResult]=await Promise.all([
+        sb.from('sermons').select('*').eq('published',true).order('sermon_date',{ascending:false}),
+        sb.from('media').select('*').eq('published',true).order('created_at',{ascending:false}),
+        sb.from('officers').select('*').order('sort',{ascending:true})
+      ]);
       if(sermonsResult.error) console.error('Sermons could not be loaded:',sermonsResult.error.message);
-      DB.media=(sermonsResult.data||[]).map(x=>({id:x.id,kind:'sermon',title:x.title,sub:x.speaker||x.scripture||'',body:x.summary||'',url:x.audio_url||null,date:Date.parse(x.created_at)||Date.parse(x.sermon_date)||0}));
-      DB.officers=[];
+      if(mediaResult.error) console.error('Media could not be loaded:',mediaResult.error.message);
+      if(officersResult.error) console.error('Officers could not be loaded:',officersResult.error.message);
+      DB.media=[
+        ...(sermonsResult.data||[]).map(x=>({id:x.id,kind:'sermon',title:x.title,sub:x.speaker||x.scripture||'',body:x.summary||'',url:x.audio_url||null,date:Date.parse(x.created_at)||Date.parse(x.sermon_date)||0})),
+        ...(mediaResult.data||[]).map(mapMedia)
+      ];
+      DB.officers=(officersResult.data||[]).map(mapOfficer);
       await this.loadDonations();
     }else{
       const raw=await store.get('nic_db');
@@ -1264,9 +1271,9 @@ const Data = {
   },
   async loadDonations(){
     if(LIVE && session && session.role==='admin'){
-      const d=await sb.from('giving_records').select('id,giving_type,amount,created_at,given_at,payment_status').eq('payment_status','successful').order('created_at',{ascending:false});
+      const d=await sb.from('public_donations').select('id,donor_name,fund,amount,created_at,reference').order('created_at',{ascending:false});
       if(d.error){console.error('Giving records could not be loaded:',d.error.message);DB.donations=[];return;}
-      DB.donations=(d.data||[]).map(x=>({id:x.id,name:'Member contribution',fund:x.giving_type,amount:Number(x.amount),date:Date.parse(x.created_at||x.given_at)||0}));
+      DB.donations=(d.data||[]).map(x=>({id:x.id,name:x.donor_name,fund:x.fund,amount:Number(x.amount),date:Date.parse(x.created_at)||0,reference:x.reference}));
     }
   },
   async restoreSession(){
@@ -1621,7 +1628,7 @@ function previewFlyer(e){
   r.onload=ev=>{ flyerImgData=ev.target.result; document.getElementById('flDrop').innerHTML=`<img src="${flyerImgData}" style="max-height:160px;margin:0 auto;border-radius:10px">`; };
   r.readAsDataURL(file);
 }
-async function publishFlyer(){
+async async function publishFlyer(){
   const title=document.getElementById('flTitle').value.trim();
   if(!title){toast('Enter a title','err');return;}
   const type=document.getElementById('flType').value, cap=document.getElementById('flCap').value;
@@ -2045,7 +2052,7 @@ function previewOfficerPhoto(e){
   const f=e.target.files[0]; if(!f)return; ofPhotoFile=f;
   const r=new FileReader(); r.onload=ev=>{ ofPhotoData=ev.target.result; document.getElementById('ofPhotoPreview').innerHTML=`<img src="${ofPhotoData}">`; }; r.readAsDataURL(f);
 }
-async function saveOfficer(){
+async async function saveOfficer(){
   if(!isAdmin()){toast('Staff access required','err');return;}
   const name=document.getElementById('ofName').value.trim();
   if(!name){toast('Enter a name','err');return;}
@@ -2117,7 +2124,7 @@ function renderLive(){
   }
 }
 function openLiveModal(){ if(!isAdmin()){toast('Staff access required','err');return;} openModal('liveModal'); }
-async function saveLive(){
+async async function saveLive(){
   if(!isAdmin()){toast('Staff access required','err');return;}
   const url=document.getElementById('lvUrl').value.trim();
   const title=document.getElementById('lvTitle').value.trim()||'Live Service';
