@@ -747,6 +747,28 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0a0f3a; }
 .give-arr { font-size: 20px; color: var(--blueDeep); }
 
 .media-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:0 20px 24px; }
+.gallery-tools { padding:0 20px 18px; }
+.gallery-tools input { width:100%; border:1px solid rgba(26,46,160,.14); border-radius:12px; padding:12px 14px; background:#fff; color:var(--textDark); outline:none; }
+.gallery-tools input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(26,46,160,.09); }
+.gallery-filters { display:flex; gap:8px; overflow-x:auto; padding:12px 0 2px; scrollbar-width:thin; }
+.gallery-filter { flex:0 0 auto; border:1px solid rgba(26,46,160,.13); border-radius:999px; padding:8px 13px; background:#fff; color:var(--textSoft); font-size:11px; font-weight:700; }
+.gallery-filter.active { background:var(--blue); border-color:var(--blue); color:#fff; }
+.gallery-albums { padding:0 20px 24px; display:flex; flex-direction:column; gap:24px; }
+.gallery-album-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; color:var(--textDark); }
+.gallery-album-heading strong { display:block; font-size:14px; }
+.gallery-album-heading small { display:block; margin-top:3px; color:var(--textSoft); font-size:11px; }
+.gallery-photo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.gallery-photo { min-width:0; padding:0; overflow:hidden; border:1px solid rgba(26,46,160,.1); border-radius:12px; background:#fff; text-align:left; box-shadow:0 3px 12px rgba(26,46,160,.06); }
+.gallery-photo img { width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:#eef1fb; }
+.gallery-photo span { display:block; padding:7px 8px; font-size:10px; line-height:1.35; color:var(--textDark); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gallery-lightbox { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(3,8,35,.94); }
+.gallery-lightbox-content { width:min(900px,100%); max-height:90vh; display:flex; flex-direction:column; align-items:center; gap:12px; color:#fff; }
+.gallery-lightbox-content img { max-width:100%; max-height:72vh; object-fit:contain; border-radius:12px; }
+.gallery-lightbox-caption { width:100%; display:flex; flex-direction:column; gap:4px; text-align:center; }
+.gallery-lightbox-caption strong { font-size:14px; }
+.gallery-lightbox-caption span { color:rgba(255,255,255,.7); font-size:12px; }
+.gallery-lightbox-content a { color:#ffda55; font-size:12px; font-weight:700; }
+.gallery-close { position:absolute; top:16px; right:20px; color:#fff; font-size:36px; line-height:1; padding:6px 12px; }
 .media-card { background:#fff; border-radius:14px; overflow:hidden; border:1px solid rgba(26,46,160,0.08); box-shadow:0 3px 14px rgba(26,46,160,0.07); }
 .media-card img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:#e9edff; }
 .media-image-link, .media-image-card { display:block; text-decoration:none; }
@@ -844,6 +866,9 @@ export default function App() {
   const [flyerClassifying, setFlyerClassifying] = useState(false);
   const [flyerClassifyMessage, setFlyerClassifyMessage] = useState("");
   const [galleryFiles, setGalleryFiles] = useState([]);
+  const [gallerySearch, setGallerySearch] = useState("");
+  const [galleryFilter, setGalleryFilter] = useState("All photos");
+  const [activePhoto, setActivePhoto] = useState(null);
   const [videoFiles, setVideoFiles] = useState([]);
   const [audioFiles, setAudioFiles] = useState([]);
   const [resourceFiles, setResourceFiles] = useState([]);
@@ -915,6 +940,8 @@ export default function App() {
         bucket.list("resources", { limit: 200, sortBy: { column: "created_at", order: "desc" } }),
       ]);
       if (!active) return;
+      const galleryMetadataResult = await supabase.from("gallery").select("id,title,programme,album_id,image_url,created_at").order("created_at", { ascending: false }).limit(500);
+      if (!active) return;
       if (flyersResult.error || galleryResult.error) setMediaError(flyersResult.error?.message || galleryResult.error?.message || "Media could not be loaded.");
       const toMedia = (items, prefix = "") => (items || []).filter((item) => item && item.id && item.name && !item.name.startsWith(".")).map((item) => {
         const path = prefix ? prefix + "/" + item.name : item.name;
@@ -924,7 +951,15 @@ export default function App() {
       const loadedFlyers = toMedia(flyersResult.data).filter((file) => /\.(jpe?g|png|webp|gif)$/i.test(file.name));
       setFlyerFiles(loadedFlyers);
       setFlyerSorting(true);
-      setGalleryFiles(toMedia(galleryResult.data, "gallery"));
+      const storageGallery = toMedia(galleryResult.data, "gallery");
+      const metadataGallery = !galleryMetadataResult.error && Array.isArray(galleryMetadataResult.data)
+        ? galleryMetadataResult.data.filter((row) => row.image_url).map((row) => ({
+            path: String(row.id), name: row.title || row.programme || "Assembly photograph",
+            url: row.image_url, created_at: row.created_at || null,
+            title: row.title || "", programme: row.programme || "", album_id: row.album_id || null
+          }))
+        : [];
+      setGalleryFiles(metadataGallery.length ? metadataGallery : storageGallery);
       setVideoFiles(toMedia(videosResult.data, "videos"));
       setAudioFiles(toMedia(audioResult.data, "audio"));
       setResourceFiles(toMedia(resourcesResult.data, "resources"));
@@ -1459,24 +1494,43 @@ export default function App() {
   /* ── MEDIA SCREEN ── */
   const MediaScreen = () => {
     const labelFor = (file) => file.displayTitle || "Assembly media";
-    const PhotoAlbums = () => {
-      const groups = galleryFiles.reduce((acc, file) => {
-        const match = file.name.match(/^([a-z]?\d+)-\d+-/i);
-        const key = match ? match[1] : "Assembly photographs";
-        (acc[key] ||= []).push(file);
-        return acc;
-      }, {});
-      const albums = Object.entries(groups).sort((a,b) => (b[1][0]?.created_at || "").localeCompare(a[1][0]?.created_at || ""));
-      return <div className="section">
-        <div className="section-row"><div className="section-title">Photo Albums</div><div className="event-meta">{albums.length} albums</div></div>
-        {albums.length ? <div className="album-list">{albums.map(([key, files]) => (
-          <details className="album-card" key={key}>
-            <summary><img src={files[0].url} alt="" loading="lazy"/><span><strong>Assembly Album</strong><small>{files.length} photographs</small></span><b>＋</b></summary>
-            <div className="media-grid">{files.map(file => <a className="media-card media-image-card" href={file.url} target="_blank" rel="noreferrer" key={file.path} aria-label="View photograph"><img src={file.url} alt="NIC Assembly photograph" loading="lazy"/></a>)}</div>
-          </details>
-        ))}</div> : <div className="media-empty">Photo albums will appear here when photographs are added to the gallery.</div>}
-      </div>;
-    };
+    const galleryCategories = [...new Set(galleryFiles.map((file) => file.programme || file.title).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+    const normalizedSearch = gallerySearch.trim().toLowerCase();
+    const visibleGalleryFiles = galleryFiles.filter((file) => {
+      const category = file.programme || file.title || "Assembly photographs";
+      const matchesCategory = galleryFilter === "All photos" || category === galleryFilter;
+      const matchesSearch = !normalizedSearch || [file.title, file.programme, file.name].filter(Boolean).join(" ").toLowerCase().includes(normalizedSearch);
+      return matchesCategory && matchesSearch;
+    });
+    const groupedGallery = visibleGalleryFiles.reduce((acc, file) => {
+      const key = file.programme || file.title || "Assembly photographs";
+      (acc[key] ||= []).push(file);
+      return acc;
+    }, {});
+    const albums = Object.entries(groupedGallery).sort((a,b) => (b[1][0]?.created_at || "").localeCompare(a[1][0]?.created_at || ""));
+    const PhotoAlbums = () => <div className="section">
+      <div className="section-row"><div className="section-title">NIC Assembly Photo Gallery</div><div className="event-meta">{visibleGalleryFiles.length} photos</div></div>
+      <div className="gallery-tools">
+        <input aria-label="Search gallery" value={gallerySearch} onChange={(event) => setGallerySearch(event.target.value)} placeholder="Search photos or programmes…"/>
+        <div className="gallery-filters">
+          {["All photos", ...galleryCategories].map((category) => <button type="button" key={category} className={galleryFilter === category ? "gallery-filter active" : "gallery-filter"} onClick={() => setGalleryFilter(category)}>{category}</button>)}
+        </div>
+      </div>
+      {albums.length ? <div className="gallery-albums">{albums.map(([key, files]) => (
+        <section className="gallery-album" key={key}>
+          <div className="gallery-album-heading"><div><strong>{key}</strong><small>{files.length} {files.length === 1 ? "photograph" : "photographs"}</small></div></div>
+          <div className="gallery-photo-grid">{files.map((file, index) => <button type="button" className="gallery-photo" key={file.path || file.url} onClick={() => setActivePhoto({ ...file, group: key, index, photos: files })} aria-label={"Open photo: " + (file.title || key)}><img src={file.url} alt={file.title || key} loading="lazy"/><span>{file.title || key}</span></button>)}</div>
+        </section>
+      ))}</div> : <div className="media-empty">{galleryFiles.length ? "No photographs match your search. Try another programme or search term." : "Photo albums will appear here when photographs are added to the gallery."}</div>}
+      {activePhoto && <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" onClick={() => setActivePhoto(null)}>
+        <button type="button" className="gallery-close" onClick={() => setActivePhoto(null)} aria-label="Close photo viewer">×</button>
+        <div className="gallery-lightbox-content" onClick={(event) => event.stopPropagation()}>
+          <img src={activePhoto.url} alt={activePhoto.title || activePhoto.group || "NIC Assembly photograph"}/>
+          <div className="gallery-lightbox-caption"><strong>{activePhoto.title || activePhoto.group}</strong><span>{activePhoto.programme || activePhoto.group}</span></div>
+          <a href={activePhoto.url} target="_blank" rel="noreferrer">Open original photo ↗</a>
+        </div>
+      </div>}
+    </div>;
     const FlyerSection = ({title, files, emptyText}) => <div className="section">
       <div className="section-row"><div className="section-title">{title}</div><div className="event-meta">{files.length} cards</div></div>
       {files.length ? <div className="media-grid">{files.map(file => <a className="media-card media-image-link" href={file.url} target="_blank" rel="noreferrer" key={file.path} aria-label={title + " image"}><img src={file.url} alt={title} loading="lazy"/></a>)}</div> : <div className="media-empty">{emptyText}</div>}
