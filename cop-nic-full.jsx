@@ -919,7 +919,7 @@ export default function App() {
         const { data } = bucket.getPublicUrl(path);
         return { path, name: item.name, url: data.publicUrl, created_at: item.created_at || null };
       });
-      const loadedFlyers = toMedia(flyersResult.data).filter((file) => /\\.(jpe?g|png|webp|gif)$/i.test(file.name));
+      const loadedFlyers = toMedia(flyersResult.data).filter((file) => /\.(jpe?g|png|webp|gif)$/i.test(file.name));
       setFlyerFiles(loadedFlyers);
       setFlyerSorting(true);
       setGalleryFiles(toMedia(galleryResult.data, "gallery"));
@@ -948,7 +948,7 @@ export default function App() {
           // Read the printed wording too; card text takes precedence over a vague filename.
           try {
             const result = await worker.recognize(file.url);
-            const cardText = (result?.data?.text || "").replace(/\\s+/g, " ");
+            const cardText = (result?.data?.text || "").replace(/\s+/g, " ");
             if (birthdayWords.test(cardText)) category = "birthday";
             else if (programmeWords.test(cardText)) category = "programme";
             else if (!category) category = "other";
@@ -1422,7 +1422,7 @@ export default function App() {
     const labelFor = (file) => file.displayTitle || "Assembly media";
     const PhotoAlbums = () => {
       const groups = galleryFiles.reduce((acc, file) => {
-        const match = file.name.match(/^([a-z]?\\d+)-\\d+-/i);
+        const match = file.name.match(/^([a-z]?\d+)-\d+-/i);
         const key = match ? match[1] : "Assembly photographs";
         (acc[key] ||= []).push(file);
         return acc;
@@ -1445,7 +1445,7 @@ export default function App() {
     const FileSection = ({title, files, emptyText, kind}) => <div className="section">
       <div className="section-row"><div className="section-title">{title}</div><div className="event-meta">{files.length} items</div></div>
       {files.length ? <div className="media-grid">{files.map(file => <div className="media-card" key={file.path}>
-        {kind === "video" ? <video src={file.url} controls preload="metadata"/> : kind === "audio" ? <div className="audio-player"><span>🎧</span><audio src={file.url} controls preload="metadata"/></div> : <a className="download-item" href={file.url} target="_blank" rel="noreferrer" download><span>📄</span><strong>{file.name.replace(/\\.[^.]+$/, "").replace(/[_-]+/g, " ")}</strong><small>Open / download resource ↗</small></a>}
+        {kind === "video" ? <video src={file.url} controls preload="metadata"/> : kind === "audio" ? <div className="audio-player"><span>🎧</span><audio src={file.url} controls preload="metadata"/></div> : <a className="download-item" href={file.url} target="_blank" rel="noreferrer" download><span>📄</span><strong>{file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")}</strong><small>Open / download resource ↗</small></a>}
       </div>)}</div> : <div className="media-empty">{emptyText}</div>}
     </div>;
     return <><Header><div className="header-title">🖼️ Assembly <em>Media</em></div><div className="event-meta" style={{color:"rgba(255,255,255,.7)",marginTop:5}}>Flyers, photo albums, videos, audio and downloads</div></Header><div className="scroll">
