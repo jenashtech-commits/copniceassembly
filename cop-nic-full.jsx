@@ -1154,8 +1154,8 @@ export default function App() {
             <div className="home-flyer-strip">
               {flyerFiles.slice(0,4).map((file) => (
                 <a href={file.url} target="_blank" rel="noreferrer" className="home-flyer-card" key={file.path}>
-                  <img src={file.url} alt={file.name.replace(/\\.[^.]+$/, "").replace(/[_-]+/g," ")} loading="lazy" />
-                  <span>{file.name.replace(/^\\d+-/,"").replace(/\\.[^.]+$/,"").replace(/[_-]+/g," ")}</span>
+                  <img src={file.url} alt={file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g," ")} loading="lazy" />
+                  <span>{file.name.replace(/^\d+-/,"").replace(/\.[^.]+$/,"").replace(/[_-]+/g," ")}</span>
                 </a>
               ))}
             </div>
@@ -1362,10 +1362,10 @@ export default function App() {
 
   /* ── MEDIA SCREEN ── */
   const MediaScreen = () => {
-    const labelFor = (file) => file.name.replace(/^\\d+-/, "").replace(/\\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Assembly media";
+    const labelFor = (file) => file.name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Assembly media";
     const PhotoAlbums = () => {
       const groups = galleryFiles.reduce((acc, file) => {
-        const match = file.name.match(/^([a-z]?\\d+)-\\d+-/i);
+        const match = file.name.match(/^([a-z]?\d+)-\d+-/i);
         const key = match ? match[1] : "Assembly photographs";
         (acc[key] ||= []).push(file);
         return acc;
