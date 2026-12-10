@@ -2043,6 +2043,7 @@ async function saveMusicAlbum(){
   const progress=document.getElementById('mdAlbumProgress');
   const button=document.getElementById('mdPublishBtn');
   const uploadedPaths=[], rows=[];
+  let recordsSaved=false;
   button.disabled=true; button.textContent='Uploading album…';
   try{
     for(let i=0;i<mdAlbumFiles.length;i++){
@@ -2066,15 +2067,17 @@ async function saveMusicAlbum(){
     if(LIVE){
       const ins=await sb.from('media').insert(rows);
       if(ins.error) throw ins.error;
+      recordsSaved=true;
     }else{
       rows.forEach((row,index)=>DB.media.push({id:Date.now()+index,kind:row.kind,title:row.title,sub:row.subtitle,body:null,url:row.file_url,albumId:row.album_id,albumTitle:row.album_title,trackNumber:row.track_number,date:Date.now()+index}));
       await saveDemo();
+      recordsSaved=true;
     }
     await Data.loadContent(); closeModal('mediaModal'); renderMedia();
     mdAlbumFiles=[]; progress.textContent='';
     toast(`Album published with ${rows.length} tracks 🎵`,'ok');
   }catch(e){
-    if(LIVE&&uploadedPaths.length) await sb.storage.from('flyers').remove(uploadedPaths);
+    if(LIVE&&!recordsSaved&&uploadedPaths.length) await sb.storage.from('flyers').remove(uploadedPaths);
     progress.textContent='';
     toast(e.message||'Album upload failed','err');
   }finally{
