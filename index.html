@@ -1631,8 +1631,10 @@ async function publishFlyer(){
         if(up.error) throw up.error;
         image_url=sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
       }
-      const {error}=await sb.from('flyers').insert({title,type,caption:cap,image_url});
-      if(error) throw error;
+      if(!image_url) throw new Error('Choose a flyer image to upload.');
+      const category=type.toLowerCase().includes('birthday')?'birthday':(type.toLowerCase().includes('programme')?'programme':'other');
+      const indexed=await sb.from('flyer_categories').upsert({path:image_url.split('/flyers/')[1],category},{onConflict:'path'});
+      if(indexed.error) console.warn('Flyer uploaded; category index could not be saved:',indexed.error.message);
     }else{
       DB.flyers.push({id:Date.now(),title,type,cap,img:flyerImgData,grad:'a',date:Date.now()}); await saveDemo();
     }
@@ -1647,8 +1649,11 @@ async function deleteFlyer(id){
   try{
     if(LIVE){
       const f=DB.flyers.find(x=>String(x.id)===String(id));
-      const {error}=await sb.from('flyers').delete().eq('id',id); if(error) throw error;
-      if(f&&f.img&&f.img.includes('/flyers/')){ try{ const p=decodeURIComponent(f.img.split('/flyers/')[1].split('?')[0]); await sb.storage.from('flyers').remove([p]); }catch(e){} }
+      if(!f) throw new Error('Flyer not found. Refresh and try again.');
+      const path=String(f.id);
+      const removed=await sb.storage.from('flyers').remove([path]); if(removed.error) throw removed.error;
+      const indexed=await sb.from('flyer_categories').delete().eq('path',path);
+      if(indexed.error) console.warn('Flyer removed; category index cleanup failed:',indexed.error.message);
     }else{ DB.flyers=DB.flyers.filter(x=>String(x.id)!==String(id)); await saveDemo(); }
     await Data.loadContent(); renderFlyers(); renderAdmin(); toast('Flyer deleted 🗑️','ok');
   }catch(e){ toast(e.message||'Could not delete flyer','err'); }
@@ -1758,7 +1763,9 @@ async function uploadGallery(){
         const path='gallery/'+album+'-'+i+'-'+f.name.replace(/[^\w.\-]/g,'_');
         const up=await sb.storage.from('flyers').upload(path,f); if(up.error) throw up.error;
         const url=sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
-        const ins=await sb.from('gallery').insert({title,programme,album_id:album,image_url:url}); if(ins.error) throw ins.error;
+        // Gallery photos are stored directly in the existing flyers bucket under gallery/.
+        // The filename carries the album id so the current UI can group related photos.
+
       }else{
         const dataUrl=await fileToDataURL(f); DB.gallery.push({id:Date.now()+'_'+i,title,programme,album,img:dataUrl,date:Date.now()});
       }
@@ -1775,9 +1782,8 @@ async function deleteAlbum(id){
   if(!await confirmDialog(`Delete the album “${a.title}” and all ${a.photos.length} photo(s)?`)) return;
   try{
     if(LIVE){
-      for(const g of a.photos){ if(g.img&&g.img.includes('/flyers/')){ try{ const p=decodeURIComponent(g.img.split('/flyers/')[1].split('?')[0]); await sb.storage.from('flyers').remove([p]); }catch(e){} } }
-      if(id==='legacy'){ const {error}=await sb.from('gallery').delete().is('album_id',null); if(error) throw error; }
-      else { const {error}=await sb.from('gallery').delete().eq('album_id',id); if(error) throw error; }
+      const paths=a.photos.map(g=>String(g.id)).filter(p=>p.startsWith('gallery/'));
+      if(paths.length){const removed=await sb.storage.from('flyers').remove(paths);if(removed.error)throw removed.error;}
     }else{ DB.gallery=DB.gallery.filter(g=>(g.album||'legacy')!==id); await saveDemo(); }
     galAlbum=null; await Data.loadContent(); renderGallery(); toast('Album deleted 🗑️','ok');
   }catch(e){ toast(e.message||'Could not delete album','err'); }
@@ -1787,8 +1793,8 @@ async function deleteGallery(id){
   if(!await confirmDialog('Delete this photo? This cannot be undone.')) return;
   try{
     if(LIVE){ const g=DB.gallery.find(x=>String(x.id)===String(id));
-      const {error}=await sb.from('gallery').delete().eq('id',id); if(error) throw error;
-      if(g&&g.img&&g.img.includes('/flyers/')){ try{ const p=decodeURIComponent(g.img.split('/flyers/')[1].split('?')[0]); await sb.storage.from('flyers').remove([p]); }catch(e){} }
+      if(!g) throw new Error('Photo not found. Refresh and try again.');
+      const removed=await sb.storage.from('flyers').remove([String(g.id)]); if(removed.error) throw removed.error;
     }else{ DB.gallery=DB.gallery.filter(x=>String(x.id)!==String(id)); await saveDemo(); }
     await Data.loadContent(); renderGallery(); toast('Photo deleted 🗑️','ok');
   }catch(e){ toast(e.message||'Could not delete','err'); }
