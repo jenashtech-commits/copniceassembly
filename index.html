@@ -930,11 +930,23 @@ footer a:hover{color:var(--yellow-2)}
     <div class="field" id="emailField"><label>Email address</label><input type="email" id="auEmail" placeholder="you@email.com"></div>
     <div class="field hidden" id="phoneField"><label>Phone number</label><input type="tel" id="auPhone" placeholder="024 123 4567"></div>
     <div class="field"><label>Password</label><input type="password" id="auPass" placeholder="At least 6 characters"></div>
+    <div id="forgotPassword" style="text-align:right;margin:-7px 0 14px;font-size:.86rem"><a href="#" onclick="event.preventDefault();sendPasswordReset()" style="color:var(--blue-2);font-weight:700">Forgot password?</a></div>
     <label style="display:flex;align-items:center;gap:9px;font-size:.9rem;color:var(--muted);margin-bottom:16px;cursor:pointer">
       <input type="checkbox" id="auRemember" checked style="width:18px;height:18px;accent-color:var(--blue-2)"> Keep me signed in
     </label>
     <button class="btn btn-primary btn-block" id="authBtn" onclick="submitAuth()" style="padding:14px">Sign In</button>
     <div class="auth-switch" id="authSwitch" style="margin-top:14px">New here? <b onclick="setAuthMode('signup')">Create an account</b></div>
+  </div>
+</div>
+
+<!-- PASSWORD RECOVERY MODAL -->
+<div class="modal-bg" id="passwordResetModal">
+  <div class="modal">
+    <h2>Set a New Password</h2>
+    <p class="sub">Choose a new password for your NIC Assembly account.</p>
+    <div class="field"><label>New password</label><input type="password" id="newPassword" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
+    <div class="field"><label>Confirm new password</label><input type="password" id="confirmNewPassword" minlength="8" autocomplete="new-password" placeholder="Enter the password again"></div>
+    <button class="btn btn-primary btn-block" onclick="saveRecoveredPassword()" style="padding:14px">Update Password</button>
   </div>
 </div>
 
@@ -1345,6 +1357,8 @@ function setAuthMode(m){
   document.getElementById('authSub').textContent=su?'Join the NIC Assembly family':'Sign in to your NIC Assembly account';
   document.getElementById('authBtn').textContent=su?'Create Account':'Sign In';
   document.getElementById('authSwitch').innerHTML=su?'Already have an account? <b onclick="setAuthMode(\'login\')">Sign in</b>':'New here? <b onclick="setAuthMode(\'signup\')">Create an account</b>';
+  const forgot=document.getElementById('forgotPassword');
+  if(forgot) forgot.style.display=(!su && authMethod==='email')?'block':'none';
 }
 function setAuthMethod(m){
   authMethod=m;
@@ -1352,12 +1366,45 @@ function setAuthMethod(m){
   document.getElementById('segPhone').classList.toggle('active',m==='phone');
   document.getElementById('emailField').classList.toggle('hidden',m!=='email');
   document.getElementById('phoneField').classList.toggle('hidden',m!=='phone');
+  const forgot=document.getElementById('forgotPassword');
+  if(forgot) forgot.style.display=(authMode==='login' && m==='email')?'block':'none';
 }
 function normPhone(p){ p=(p||'').replace(/[^\d]/g,''); if(p.startsWith('233')) return p; if(p.startsWith('0')) return '233'+p.slice(1); return p; }
 function authEmail(){
   if(authMethod==='email') return document.getElementById('auEmail').value.trim().toLowerCase();
   const ph=normPhone(document.getElementById('auPhone').value);
   return ph.length>=9 ? ('p'+ph+'@phone.nicassembly.app') : '';
+}
+async function sendPasswordReset(){
+  if(!LIVE){ toast('Password recovery is available when the live account service is connected.','err'); return; }
+  if(authMethod!=='email'){ toast('Select Email to reset your password.','err'); return; }
+  const email=authEmail();
+  if(!email){ toast('Enter your email address first.','err'); return; }
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/'});
+    if(error) throw error;
+    toast('If an account exists for that email, a password reset link has been sent.','ok');
+  }catch(e){ toast(e.message||'Could not send the reset email.','err'); }
+}
+async function saveRecoveredPassword(){
+  const password=document.getElementById('newPassword').value;
+  const confirm=document.getElementById('confirmNewPassword').value;
+  if(!password || password.length<8){toast('Use at least 8 characters for the new password.','err');return;}
+  if(password!==confirm){toast('The passwords do not match.','err');return;}
+  try{
+    const {error}=await sb.auth.updateUser({password});
+    if(error) throw error;
+    document.getElementById('newPassword').value='';
+    document.getElementById('confirmNewPassword').value='';
+    closeModal('passwordResetModal');
+    toast('Password updated. You can now sign in with your new password.','ok');
+  }catch(e){toast(e.message||'Could not update the password.','err');}
+}
+function setupPasswordRecovery(){
+  if(!LIVE) return;
+  sb.auth.onAuthStateChange((event)=>{
+    if(event==='PASSWORD_RECOVERY') openModal('passwordResetModal');
+  });
 }
 async function submitAuth(){
   const su=authMode==='signup';
@@ -2280,7 +2327,7 @@ async function loadPaymentConfig(){
 /* ---------- INIT ---------- */
 async function init(){
   document.getElementById('year').textContent=new Date().getFullYear();
-  if(LIVE){ try{ await loadPaymentConfig(); }catch(e){} try{ await Data.restoreSession(); }catch(e){} }
+  if(LIVE){ setupPasswordRecovery(); try{ await loadPaymentConfig(); }catch(e){} try{ await Data.restoreSession(); }catch(e){} }
   await Data.loadContent();
   if(!LIVE && !session){ try{ const em=await store.get('nic_sess'); if(em){ const u=demoUsers.find(x=>x.email===em); if(u) session=u; } }catch(e){} }
   renderAuth(); renderEvents(); renderFlyers(); renderCalendar(); renderAdmin(); renderTmplRow(); renderMinistries(); renderGallery(); renderMedia(); renderLive();
