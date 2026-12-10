@@ -1030,7 +1030,7 @@ export default function App() {
         let category = classifyName(file);
         try {
           const result = await worker.recognize(file.url);
-          const cardText = (result?.data?.text || "").replace(/\\s+/g, " ");
+          const cardText = (result?.data?.text || "").replace(/\s+/g, " ")
           if (birthdayWords.test(cardText)) category = "birthday";
           else if (programmeWords.test(cardText)) category = "programme";
         } catch {
