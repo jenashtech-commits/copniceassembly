@@ -1480,8 +1480,14 @@ document.getElementById('payMethods').addEventListener('click',e=>{
   document.getElementById('momoFields').classList.toggle('hidden',!momo);
   document.getElementById('cardFields').classList.toggle('hidden',momo);
 });
-function processPayment(){
+async function processPayment(){
   if(PAY_LIVE){
+    try{
+      const readiness=await fetch(CONFIG.VERIFY_URL,{method:'GET',cache:'no-store'});
+      const status=await readiness.json();
+      if(!readiness.ok||!status.ready){toast('Online giving is temporarily unavailable. Please contact the Assembly office.','err');return;}
+    }catch(e){toast('Online giving is temporarily unavailable. Please try again later.','err');return;}
+
     const raw=(document.getElementById('donContact').value||'').trim();
     const email=raw.includes('@')?raw:'giving@copnicassembly.org';
     const handler=PaystackPop.setup({
