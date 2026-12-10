@@ -841,6 +841,8 @@ export default function App() {
   const [flyerFiles, setFlyerFiles] = useState([]);
   const [flyerGroups, setFlyerGroups] = useState({ programme: [], birthday: [], other: [] });
   const [flyerSorting, setFlyerSorting] = useState(false);
+  const [flyerClassifying, setFlyerClassifying] = useState(false);
+  const [flyerClassifyMessage, setFlyerClassifyMessage] = useState("");
   const [galleryFiles, setGalleryFiles] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
   const [audioFiles, setAudioFiles] = useState([]);
@@ -928,60 +930,30 @@ export default function App() {
       setResourceFiles(toMedia(resourcesResult.data, "resources"));
       setMediaLoading(false);
 
-      // Show every flyer immediately using filename clues, then refine each card with OCR.
+      // Flyer categories are persisted in Supabase. Normal visits never run OCR.
+      const { data: savedCategories, error: categoryError } = await supabase
+        .from("flyer_categories").select("path, category").in("path", loadedFlyers.map((file) => file.path));
+      if (categoryError) {
+        setMediaError((previous) => previous || "Flyer categories are not ready yet. Ask an administrator to complete the setup.");
+      }
+      const savedByPath = new Map((savedCategories || []).map((row) => [row.path, row.category]));
       const classifyName = (file) => {
         const name = file.name.toLowerCase().replace(/[_-]+/g, " ");
         if (/birthday|bday|born day/.test(name)) return "birthday";
         if (/programme|program|service|meeting|prayer|convention|crusade|launch|conference|retreat|worship|evangelism|youth|women|men|children/.test(name)) return "programme";
         return "other";
       };
-      const birthdayWords = /happy birthday|birthday|born day|birthday wishes|many happy returns|another year older|celebrat(?:e|ing|ion).{0,35}birth/i;
-      const programmeWords = /programme|program|church service|worship service|prayer meeting|all night|convention|crusade|conference|retreat|launch|fellowship|youth week|women.?s ministry|men.?s ministry|evangelism|bible study|thanksgiving/i;
       const makeCard = (file, category) => ({
         ...file,
         displayTitle: category === "birthday" ? "Birthday Card" : category === "programme" ? "Church Programme" : "Assembly Flyer"
       });
-      const initialGroups = { programme: [], birthday: [], other: [] };
+      const groups = { programme: [], birthday: [], other: [] };
       loadedFlyers.forEach((file) => {
-        const category = classifyName(file);
-        initialGroups[category].push(makeCard(file, category));
+        const category = savedByPath.get(file.path) || classifyName(file);
+        groups[category].push(makeCard(file, category));
       });
-      setFlyerGroups(initialGroups);
-      setFlyerSorting(loadedFlyers.length > 0);
-
-      let worker = null;
-      try {
-        if (loadedFlyers.length) worker = await createWorker("eng");
-        // OCR runs sequentially, but cards are visible and corrected one at a time.
-        for (const file of loadedFlyers.slice(0, 100)) {
-          if (!active) break;
-          let category = classifyName(file);
-          try {
-            const result = await worker.recognize(file.url);
-            const cardText = (result?.data?.text || "").replace(/\s+/g, " ");
-            if (birthdayWords.test(cardText)) category = "birthday";
-            else if (programmeWords.test(cardText)) category = "programme";
-          } catch {
-            // Keep the immediately displayed filename-based category if this image cannot be read.
-          }
-          if (!active) break;
-          setFlyerGroups((previous) => {
-            const next = {
-              programme: previous.programme.filter((item) => item.path !== file.path),
-              birthday: previous.birthday.filter((item) => item.path !== file.path),
-              other: previous.other.filter((item) => item.path !== file.path),
-            };
-            next[category].push(makeCard(file, category));
-            return next;
-          });
-        }
-      } catch (error) {
-        // The filename-based groups are already visible if OCR cannot start.
-        console.error("Flyer OCR could not start:", error);
-      } finally {
-        if (worker) await worker.terminate();
-        if (active) setFlyerSorting(false);
-      }
+      setFlyerGroups(groups);
+      setFlyerSorting(false);
     };
     loadAssemblyData();
     loadAssemblyMedia();
@@ -1029,6 +1001,66 @@ export default function App() {
       p.ref.toLowerCase().includes(bibleSearch.toLowerCase());
     return matchTheme && matchSearch;
   });
+
+  const handleClassifyFlyers = async () => {
+    if (!supabase || memberProfile?.role !== "admin" || flyerClassifying) return;
+    setFlyerClassifying(true);
+    setFlyerClassifyMessage("Reading and saving flyer categories…");
+    const birthdayWords = /happy birthday|birthday|born day|birthday wishes|many happy returns|another year older|celebrat(?:e|ing|ion).{0,35}birth/i;
+    const programmeWords = /programme|program|church service|worship service|prayer meeting|all night|convention|crusade|conference|retreat|launch|fellowship|youth week|women.?s ministry|men.?s ministry|evangelism|bible study|thanksgiving/i;
+    const classifyName = (file) => {
+      const name = file.name.toLowerCase().replace(/[_-]+/g, " ");
+      if (/birthday|bday|born day/.test(name)) return "birthday";
+      if (/programme|program|service|meeting|prayer|convention|crusade|launch|conference|retreat|worship|evangelism|youth|women|men|children/.test(name)) return "programme";
+      return "other";
+    };
+    let worker = null;
+    let saved = 0;
+    try {
+      const { data: existing, error: readError } = await supabase.from("flyer_categories").select("path");
+      if (readError) throw readError;
+      const known = new Set((existing || []).map((row) => row.path));
+      const pending = flyerFiles.filter((file) => !known.has(file.path));
+      if (!pending.length) {
+        setFlyerClassifyMessage("All current flyers are already classified. New flyers will appear here for classification.");
+        return;
+      }
+      worker = await createWorker("eng");
+      for (const file of pending) {
+        let category = classifyName(file);
+        try {
+          const result = await worker.recognize(file.url);
+          const cardText = (result?.data?.text || "").replace(/\\s+/g, " ");
+          if (birthdayWords.test(cardText)) category = "birthday";
+          else if (programmeWords.test(cardText)) category = "programme";
+        } catch {
+          // Preserve the filename-based category if OCR cannot read an image.
+        }
+        const { error: saveError } = await supabase.from("flyer_categories").upsert({
+          path: file.path, category, classified_at: new Date().toISOString()
+        }, { onConflict: "path" });
+        if (saveError) throw saveError;
+        saved += 1;
+        const card = { ...file, displayTitle: category === "birthday" ? "Birthday Card" : category === "programme" ? "Church Programme" : "Assembly Flyer" };
+        setFlyerGroups((previous) => {
+          const next = {
+            programme: previous.programme.filter((item) => item.path !== file.path),
+            birthday: previous.birthday.filter((item) => item.path !== file.path),
+            other: previous.other.filter((item) => item.path !== file.path),
+          };
+          next[category].push(card);
+          return next;
+        });
+        setFlyerClassifyMessage(`Saved ${saved} of ${pending.length} new flyer categories…`);
+      }
+      setFlyerClassifyMessage(`Finished. Saved categories for ${saved} flyer(s). Future visits will load these saved categories without OCR.`);
+    } catch (error) {
+      setFlyerClassifyMessage("Could not finish flyer classification: " + (error?.message || "Unknown error"));
+    } finally {
+      if (worker) await worker.terminate();
+      setFlyerClassifying(false);
+    }
+  };
 
   /* ── AUTH VIEW ── */
   const AuthView = () => (
@@ -1459,7 +1491,12 @@ export default function App() {
       {mediaLoading && <div className="media-empty">Loading your existing Supabase media…</div>}
       {mediaError && <div className="media-empty">The existing media could not be listed. Storage listing permission may be missing. ({mediaError})</div>}
       {!mediaLoading && <>
-        {flyerSorting && memberProfile?.role === "admin" && <div className="media-empty">Reading card wording and sorting flyers into categories…</div>}
+        {memberProfile?.role === "admin" && <div className="section">
+          <button className="auth-btn" style={{marginTop:0}} onClick={handleClassifyFlyers} disabled={flyerClassifying}>
+            {flyerClassifying ? "Classifying new flyers…" : "Classify new flyers"}
+          </button>
+          {flyerClassifyMessage && <div className="media-empty" role="status">{flyerClassifyMessage}</div>}
+        </div>}
         <FlyerSection title="Programme Flyers" files={flyerGroups.programme} emptyText="No programme flyers found."/>
         <FlyerSection title="Birthday Card Flyers" files={flyerGroups.birthday} emptyText="No birthday cards found."/>
         <FlyerSection title="Other Flyers" files={flyerGroups.other} emptyText="Other assembly flyers will appear here."/>
