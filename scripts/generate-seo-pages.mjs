@@ -145,6 +145,6 @@ const ministryIndex = layout({
 await fs.mkdir(path.join(OUT,"ministries"),{recursive:true});
 await fs.writeFile(path.join(OUT,"ministries","index.html"),ministryIndex);
 
-const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url=>`  <url><loc>${escapeHtml(url)}</loc></url>`).join("\n")}\n  <url><loc>${SITE}/events/</loc></url>\n  <url><loc>${SITE}/sermons/</loc></url>\n  <url><loc>${SITE}/ministries/</loc></url>\n</urlset>\n`;
+const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...urls, ...ministryUrls].map(url=>`  <url><loc>${escapeHtml(url)}</loc></url>`).join("\n")}\n  <url><loc>${SITE}/events/</loc></url>\n  <url><loc>${SITE}/sermons/</loc></url>\n  <url><loc>${SITE}/ministries/</loc></url>\n</urlset>\n`;
 await fs.writeFile(path.join(OUT,"sitemap.xml"),xml);
 console.log(`Generated SEO pages: ${events.length} events, ${sermons.length} sermons, ${ministryUrls.length} ministries; sitemap URLs: ${urls.length+ministryUrls.length+3}.`);
