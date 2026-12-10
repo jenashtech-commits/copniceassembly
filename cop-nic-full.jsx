@@ -748,6 +748,10 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0a0f3a; }
 .media-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:0 20px 24px; }
 .media-card { background:#fff; border-radius:14px; overflow:hidden; border:1px solid rgba(26,46,160,0.08); box-shadow:0 3px 14px rgba(26,46,160,0.07); }
 .media-card img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:#e9edff; }
+.media-image-link, .media-image-card { display:block; text-decoration:none; }
+.media-image-link img, .media-image-card img { width:100%; aspect-ratio:3/4; object-fit:contain; display:block; background:#eef1fb; }
+.media-image-card img { aspect-ratio:4/3; object-fit:cover; }
+.media-image-card { cursor:zoom-in; }
 .media-caption { padding:9px 10px; font-size:11px; line-height:1.4; color:var(--textDark); overflow-wrap:anywhere; }
 .media-empty { margin:0 20px 20px; padding:18px; border-radius:14px; background:#fff; color:var(--textSoft); font-size:12px; line-height:1.6; }
 .home-flyer-strip { display:flex; gap:12px; overflow-x:auto; padding:0 0 8px; scrollbar-width:none; }
@@ -1153,9 +1157,9 @@ export default function App() {
           {!mediaLoading && flyerFiles.length > 0 && (
             <div className="home-flyer-strip">
               {flyerFiles.slice(0,4).map((file) => (
-                <a href={file.url} target="_blank" rel="noreferrer" className="home-flyer-card" key={file.path}>
-                  <img src={file.url} alt={file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g," ")} loading="lazy" />
-                  <span>{file.name.replace(/^\d+-/,"").replace(/\.[^.]+$/,"").replace(/[_-]+/g," ")}</span>
+                <a href={file.url} target="_blank" rel="noreferrer" className="home-flyer-card" key={file.path} aria-label="Open programme flyer">
+                  <img src={file.url} alt="NIC Assembly programme flyer" loading="lazy" />
+                  <span>NIC Assembly Programme</span>
                 </a>
               ))}
             </div>
@@ -1362,7 +1366,10 @@ export default function App() {
 
   /* ── MEDIA SCREEN ── */
   const MediaScreen = () => {
-    const labelFor = (file) => file.name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Assembly media";
+    const labelFor = (file) => {
+      const clean = file.name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+      return /^\d+$/.test(clean) || !clean ? "Assembly media" : clean;
+    };
     const PhotoAlbums = () => {
       const groups = galleryFiles.reduce((acc, file) => {
         const match = file.name.match(/^([a-z]?\d+)-\d+-/i);
@@ -1376,7 +1383,7 @@ export default function App() {
         {albums.length ? <div className="album-list">{albums.map(([key, files]) => (
           <details className="album-card" key={key}>
             <summary><img src={files[0].url} alt="" loading="lazy"/><span><strong>{key === "Assembly photographs" ? key : "Assembly Album"}</strong><small>{files.length} photographs</small></span><b>＋</b></summary>
-            <div className="media-grid">{files.map(file => <a className="media-card" href={file.url} target="_blank" rel="noreferrer" key={file.path}><img src={file.url} alt={labelFor(file)} loading="lazy"/><div className="media-caption">{labelFor(file)}</div></a>)}</div>
+            <div className="media-grid">{files.map(file => <a className="media-card media-image-card" href={file.url} target="_blank" rel="noreferrer" key={file.path} aria-label="View photograph"><img src={file.url} alt="NIC Assembly photograph" loading="lazy"/></a>)}</div>
           </details>
         ))}</div> : <div className="media-empty">Photo albums will appear here when photographs are added to the gallery.</div>}
       </div>;
@@ -1384,8 +1391,8 @@ export default function App() {
     const FileSection = ({title, files, emptyText, kind}) => <div className="section">
       <div className="section-row"><div className="section-title">{title}</div><div className="event-meta">{files.length} items</div></div>
       {files.length ? <div className="media-grid">{files.map(file => <div className="media-card" key={file.path}>
-        {kind === "video" ? <video src={file.url} controls preload="metadata"/> : kind === "audio" ? <div className="audio-player"><span>🎧</span><audio src={file.url} controls preload="metadata"/></div> : <a className="download-item" href={file.url} target="_blank" rel="noreferrer" download><span>📄</span><strong>{labelFor(file)}</strong><small>Open / download resource ↗</small></a>}
-        <div className="media-caption">{labelFor(file)}</div>
+        {kind === "image" ? <a className="media-image-link" href={file.url} target="_blank" rel="noreferrer" aria-label="View programme flyer"><img src={file.url} alt="NIC Assembly programme flyer" loading="lazy"/></a> : kind === "video" ? <video src={file.url} controls preload="metadata"/> : kind === "audio" ? <div className="audio-player"><span>🎧</span><audio src={file.url} controls preload="metadata"/></div> : <a className="download-item" href={file.url} target="_blank" rel="noreferrer" download><span>📄</span><strong>{labelFor(file)}</strong><small>Open / download resource ↗</small></a>}
+        {kind !== "image" && <div className="media-caption">{labelFor(file)}</div>}
       </div>)}</div> : <div className="media-empty">{emptyText}</div>}
     </div>;
     return <><Header><div className="header-title">🖼️ Assembly <em>Media</em></div><div className="event-meta" style={{color:"rgba(255,255,255,.7)",marginTop:5}}>Flyers, photo albums, videos, audio and downloads</div></Header><div className="scroll">
