@@ -1137,14 +1137,14 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6
    Leave blank to run the local demo (great for previewing).
    ============================================================ */
 const CONFIG = {
-  SUPABASE_URL:        "https://nkvpaeshfsrnsyldixmd.supabase.co",   // your Supabase project URL
-  SUPABASE_ANON_KEY:   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rdnBhZXNoZnNybnN5bGRpeG1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1NjMyNjgsImV4cCI6MjA5NjEzOTI2OH0.DGg3g6wpXbFVkfMzWlku_KSwoFCc7c-4j5vSzRwmoP0",   // anon / public key (safe in browser)
-  PAYSTACK_PUBLIC_KEY: "pk_live_b64c2ccf2a20c5d12790a229905f5b74f49f4908",   // Paystack PUBLIC key
-  VERIFY_URL:          "/.netlify/functions/verify-payment",  // serverless verify endpoint
-  AI_URL:              "/.netlify/functions/ai-assistant"      // serverless AI assistant endpoint
+  SUPABASE_URL:        "https://nkvpaeshfsrnsyldixmd.supabase.co",
+  SUPABASE_ANON_KEY:   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6Im5rdnBhZXNoZnNybnN5bGRpeG1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1NjMyNjgsImV4cCI6MjA5NjEzOTI2OH0.DGg3g6wpXbFVkfMzWlku_KSwoFCc7c-4j5vSzRwmoP0",
+  PAYSTACK_PUBLIC_KEY: "",
+  VERIFY_URL:          "/api/verify-payment",
+  AI_URL:              "/api/ai-assistant"
 };
 const LIVE     = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && window.supabase);
-const PAY_LIVE = !!(CONFIG.PAYSTACK_PUBLIC_KEY && window.PaystackPop);
+let PAY_LIVE = false;
 let sb = LIVE ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'nic-auth' } }) : null;
 
 /* ---------- demo storage shim (window.storage if present, else memory) ---------- */
@@ -1460,6 +1460,10 @@ document.getElementById('payMethods').addEventListener('click',e=>{
   document.getElementById('cardFields').classList.toggle('hidden',momo);
 });
 function processPayment(){
+  if(LIVE && !PAY_LIVE){
+    toast('Online giving is temporarily unavailable while secure payment setup is completed. No payment has been taken.','err');
+    return;
+  }
   if(PAY_LIVE){
     const raw=(document.getElementById('donContact').value||'').trim();
     const email=raw.includes('@')?raw:'giving@copnicassembly.org';
@@ -2259,10 +2263,24 @@ function showModeBadge(){
   document.body.appendChild(b);
 }
 
+/* ---------- SERVER-SIDE PAYMENT CONFIG ---------- */
+async function loadPaymentConfig(){
+  if(!LIVE) return;
+  try{
+    const r=await fetch('/api/payment-config',{headers:{'Accept':'application/json'}});
+    if(!r.ok) return;
+    const cfg=await r.json();
+    if(cfg.enabled && cfg.publicKey && window.PaystackPop){
+      CONFIG.PAYSTACK_PUBLIC_KEY=cfg.publicKey;
+      PAY_LIVE=true;
+    }
+  }catch(e){ PAY_LIVE=false; }
+}
+
 /* ---------- INIT ---------- */
 async function init(){
   document.getElementById('year').textContent=new Date().getFullYear();
-  if(LIVE){ try{ await Data.restoreSession(); }catch(e){} }
+  if(LIVE){ try{ await loadPaymentConfig(); }catch(e){} try{ await Data.restoreSession(); }catch(e){} }
   await Data.loadContent();
   if(!LIVE && !session){ try{ const em=await store.get('nic_sess'); if(em){ const u=demoUsers.find(x=>x.email===em); if(u) session=u; } }catch(e){} }
   renderAuth(); renderEvents(); renderFlyers(); renderCalendar(); renderAdmin(); renderTmplRow(); renderMinistries(); renderGallery(); renderMedia(); renderLive();
