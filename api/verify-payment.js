@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     const fields = Array.isArray(tx.metadata?.custom_fields) ? tx.metadata.custom_fields : [];
     const meta = Object.fromEntries(fields.filter(x => x && x.variable_name).map(x => [x.variable_name, x.value]));
     const donorName = String(meta.donor || body.donor_name || "Anonymous").trim().slice(0, 120) || "Anonymous";
-    const donorContact = String(tx.customer?.email || body.donor_contact || "").trim().slice(0, 160);
+    const donorContact = String(meta.contact || body.donor_contact || tx.customer?.email || "").trim().slice(0, 160);
     const fund = String(meta.fund || body.fund || "General Offering").trim().slice(0, 100) || "General Offering";
     const write = await fetch(supabaseUrl.replace(/\/$/, "") + "/rest/v1/public_donations?on_conflict=reference", {
       method: "POST",
