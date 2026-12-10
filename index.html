@@ -1245,7 +1245,7 @@ const Data = {
       const cleanTitle=(name)=>name.replace(/^\d{10,}-/,'').replace(/^a\d+-\d+-/,'').replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
       DB.flyers=(flyerFiles.data||[])
         .filter(x=>x.name && x.id && !x.name.startsWith('.'))
-        .map(x=>({id:x.name,title:cleanTitle(x.name),type:categories.get(x.name)||'other',cap:'',img:publicUrl(x.name),grad:'a',date:Date.parse(x.created_at||x.updated_at)||0}));
+        .map(x=>{const category=categories.get(x.name)||'other';const type=category==='programme'?'programme':(category==='birthday'?'poster':'announcement');return {id:x.name,title:cleanTitle(x.name),type,cap:'',img:publicUrl(x.name),grad:'a',date:Date.parse(x.created_at||x.updated_at)||0};});
       DB.gallery=(galleryFiles.data||[])
         .filter(x=>x.name && x.id && !x.name.startsWith('.'))
         .map(x=>{const path='gallery/'+x.name;const album=(x.name.match(/^(a\d+)-/)||[])[1]||'legacy';return {id:path,title:cleanTitle(x.name),programme:'',album,img:publicUrl(path),date:Date.parse(x.created_at||x.updated_at)||0};});
@@ -1644,7 +1644,7 @@ async function publishFlyer(){
         image_url=sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
       }
       if(!image_url) throw new Error('Choose a flyer image to upload.');
-      const category=type.toLowerCase().includes('birthday')?'birthday':(type.toLowerCase().includes('programme')?'programme':'other');
+      const category=type==='programme'?'programme':(type==='poster'?'birthday':'other');
       const indexed=await sb.from('flyer_categories').upsert({path:image_url.split('/flyers/')[1],category},{onConflict:'path'});
       if(indexed.error) console.warn('Flyer uploaded; category index could not be saved:',indexed.error.message);
     }else{
@@ -1821,7 +1821,7 @@ let mediaFilter='all', mdFileObj=null;
 function isAudioUrl(u){ return /\.(mp3|m4a|ogg|wav|aac)(\?|$)/i.test(u||'') || /\/flyers\/media\//.test(u||''); }
 function renderMedia(){
   const box=document.getElementById('mediaList');
-  let list=[...DB.media].filter(m=>m.kind!=='live').sort((a,b)=>(b.date||0)-(a.date||0));
+  let list=[...DB.media].filter(m=>m.kind!=='live'&&m.sub!=='Live stream').sort((a,b)=>(b.date||0)-(a.date||0));
   if(mediaFilter!=='all') list=list.filter(m=>m.kind===mediaFilter);
   box.innerHTML=list.length?list.map(mediaCard).join(''):emptyState('🎧','Nothing here yet','Sermons, songs, articles and documents will appear here.');
 }
