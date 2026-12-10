@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createWorker } from "tesseract.js";
 import { supabase, isSupabaseConfigured } from "./src/lib/supabase.js";
 
 const LOGO_URL = "";
@@ -838,6 +839,8 @@ export default function App() {
   const [liveEvents, setLiveEvents] = useState([]);
   const [liveSermons, setLiveSermons] = useState([]);
   const [flyerFiles, setFlyerFiles] = useState([]);
+  const [flyerGroups, setFlyerGroups] = useState({ programme: [], birthday: [], other: [] });
+  const [flyerSorting, setFlyerSorting] = useState(false);
   const [galleryFiles, setGalleryFiles] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
   const [audioFiles, setAudioFiles] = useState([]);
@@ -916,12 +919,62 @@ export default function App() {
         const { data } = bucket.getPublicUrl(path);
         return { path, name: item.name, url: data.publicUrl, created_at: item.created_at || null };
       });
-      setFlyerFiles(toMedia(flyersResult.data));
+      const loadedFlyers = toMedia(flyersResult.data).filter((file) => /\\.(jpe?g|png|webp|gif)$/i.test(file.name));
+      setFlyerFiles(loadedFlyers);
+      setFlyerSorting(true);
       setGalleryFiles(toMedia(galleryResult.data, "gallery"));
       setVideoFiles(toMedia(videosResult.data, "videos"));
       setAudioFiles(toMedia(audioResult.data, "audio"));
       setResourceFiles(toMedia(resourcesResult.data, "resources"));
       setMediaLoading(false);
+
+      // Classify flyers using both filename clues and text read from the actual card.
+      const classifyName = (file) => {
+        const name = file.name.toLowerCase().replace(/[_-]+/g, " ");
+        if (/birthday|bday|born day/.test(name)) return "birthday";
+        if (/programme|program|service|meeting|prayer|convention|crusade|launch|conference|retreat|worship|evangelism|youth|women|men|children/.test(name)) return "programme";
+        return "";
+      };
+      const birthdayWords = /happy birthday|birthday|born day|birthday wishes|many happy returns|another year older|celebrat(?:e|ing|ion).{0,35}birth/i;
+      const programmeWords = /programme|program|church service|worship service|prayer meeting|all night|convention|crusade|conference|retreat|launch|fellowship|youth week|women.?s ministry|men.?s ministry|evangelism|bible study|thanksgiving/i;
+      const groups = { programme: [], birthday: [], other: [] };
+      let worker = null;
+      try {
+        worker = await createWorker("eng");
+        for (const file of loadedFlyers.slice(0, 100)) {
+          if (!active) break;
+          const nameClass = classifyName(file);
+          let category = nameClass;
+          // Read the printed wording too; card text takes precedence over a vague filename.
+          try {
+            const result = await worker.recognize(file.url);
+            const cardText = (result?.data?.text || "").replace(/\\s+/g, " ");
+            if (birthdayWords.test(cardText)) category = "birthday";
+            else if (programmeWords.test(cardText)) category = "programme";
+            else if (!category) category = "other";
+          } catch {
+            if (!category) category = "other";
+          }
+          groups[category || "other"].push({ ...file, displayTitle: category === "birthday" ? "Birthday Card" : category === "programme" ? "Church Programme" : "Assembly Flyer" });
+        }
+        // Keep any files beyond the OCR batch, using their filename clues.
+        loadedFlyers.slice(100).forEach((file) => {
+          const category = classifyName(file) || "other";
+          groups[category].push({ ...file, displayTitle: category === "birthday" ? "Birthday Card" : category === "programme" ? "Church Programme" : "Assembly Flyer" });
+        });
+      } catch (error) {
+        // If OCR cannot start, keep the media usable and fall back to filename classification.
+        loadedFlyers.forEach((file) => {
+          const category = classifyName(file) || "other";
+          groups[category].push({ ...file, displayTitle: category === "birthday" ? "Birthday Card" : category === "programme" ? "Church Programme" : "Assembly Flyer" });
+        });
+      } finally {
+        if (worker) await worker.terminate();
+        if (active) {
+          setFlyerGroups(groups);
+          setFlyerSorting(false);
+        }
+      }
     };
     loadAssemblyData();
     loadAssemblyMedia();
@@ -1366,13 +1419,10 @@ export default function App() {
 
   /* ── MEDIA SCREEN ── */
   const MediaScreen = () => {
-    const labelFor = (file) => {
-      const clean = file.name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
-      return /^\d+$/.test(clean) || !clean ? "Assembly media" : clean;
-    };
+    const labelFor = (file) => file.displayTitle || "Assembly media";
     const PhotoAlbums = () => {
       const groups = galleryFiles.reduce((acc, file) => {
-        const match = file.name.match(/^([a-z]?\d+)-\d+-/i);
+        const match = file.name.match(/^([a-z]?\\d+)-\\d+-/i);
         const key = match ? match[1] : "Assembly photographs";
         (acc[key] ||= []).push(file);
         return acc;
@@ -1382,24 +1432,30 @@ export default function App() {
         <div className="section-row"><div className="section-title">Photo Albums</div><div className="event-meta">{albums.length} albums</div></div>
         {albums.length ? <div className="album-list">{albums.map(([key, files]) => (
           <details className="album-card" key={key}>
-            <summary><img src={files[0].url} alt="" loading="lazy"/><span><strong>{key === "Assembly photographs" ? key : "Assembly Album"}</strong><small>{files.length} photographs</small></span><b>＋</b></summary>
+            <summary><img src={files[0].url} alt="" loading="lazy"/><span><strong>Assembly Album</strong><small>{files.length} photographs</small></span><b>＋</b></summary>
             <div className="media-grid">{files.map(file => <a className="media-card media-image-card" href={file.url} target="_blank" rel="noreferrer" key={file.path} aria-label="View photograph"><img src={file.url} alt="NIC Assembly photograph" loading="lazy"/></a>)}</div>
           </details>
         ))}</div> : <div className="media-empty">Photo albums will appear here when photographs are added to the gallery.</div>}
       </div>;
     };
+    const FlyerSection = ({title, files, emptyText}) => <div className="section">
+      <div className="section-row"><div className="section-title">{title}</div><div className="event-meta">{files.length} cards</div></div>
+      {files.length ? <div className="media-grid">{files.map(file => <a className="media-card media-image-link" href={file.url} target="_blank" rel="noreferrer" key={file.path} aria-label={title + " image"}><img src={file.url} alt={title} loading="lazy"/></a>)}</div> : <div className="media-empty">{emptyText}</div>}
+    </div>;
     const FileSection = ({title, files, emptyText, kind}) => <div className="section">
       <div className="section-row"><div className="section-title">{title}</div><div className="event-meta">{files.length} items</div></div>
       {files.length ? <div className="media-grid">{files.map(file => <div className="media-card" key={file.path}>
-        {kind === "image" ? <a className="media-image-link" href={file.url} target="_blank" rel="noreferrer" aria-label="View programme flyer"><img src={file.url} alt="NIC Assembly programme flyer" loading="lazy"/></a> : kind === "video" ? <video src={file.url} controls preload="metadata"/> : kind === "audio" ? <div className="audio-player"><span>🎧</span><audio src={file.url} controls preload="metadata"/></div> : <a className="download-item" href={file.url} target="_blank" rel="noreferrer" download><span>📄</span><strong>{labelFor(file)}</strong><small>Open / download resource ↗</small></a>}
-        {kind !== "image" && <div className="media-caption">{labelFor(file)}</div>}
+        {kind === "video" ? <video src={file.url} controls preload="metadata"/> : kind === "audio" ? <div className="audio-player"><span>🎧</span><audio src={file.url} controls preload="metadata"/></div> : <a className="download-item" href={file.url} target="_blank" rel="noreferrer" download><span>📄</span><strong>{file.name.replace(/\\.[^.]+$/, "").replace(/[_-]+/g, " ")}</strong><small>Open / download resource ↗</small></a>}
       </div>)}</div> : <div className="media-empty">{emptyText}</div>}
     </div>;
     return <><Header><div className="header-title">🖼️ Assembly <em>Media</em></div><div className="event-meta" style={{color:"rgba(255,255,255,.7)",marginTop:5}}>Flyers, photo albums, videos, audio and downloads</div></Header><div className="scroll">
       {mediaLoading && <div className="media-empty">Loading your existing Supabase media…</div>}
       {mediaError && <div className="media-empty">The existing media could not be listed. Storage listing permission may be missing. ({mediaError})</div>}
       {!mediaLoading && <>
-        <FileSection title="Programme Flyers" files={flyerFiles} emptyText="Programme flyers will appear here when uploaded." kind="image"/>
+        {flyerSorting && <div className="media-empty">Reading card wording and sorting flyers into categories…</div>}
+        <FlyerSection title="Programme Flyers" files={flyerGroups.programme} emptyText="No programme flyers found."/>
+        <FlyerSection title="Birthday Card Flyers" files={flyerGroups.birthday} emptyText="No birthday cards found."/>
+        <FlyerSection title="Other Flyers" files={flyerGroups.other} emptyText="Other assembly flyers will appear here."/>
         <PhotoAlbums/>
         <FileSection title="Videos" files={videoFiles} emptyText="No videos have been added yet. Add video files to the flyers/videos folder in Supabase Storage." kind="video"/>
         <FileSection title="Audio Messages & Worship" files={audioFiles} emptyText="No audio files have been added yet. Add MP3 or audio files to the flyers/audio folder in Supabase Storage." kind="audio"/>
