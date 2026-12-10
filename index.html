@@ -2391,12 +2391,12 @@ async function endLive(){
    BIRTHDAY CARD
    ============================================================ */
 const bTemplates=[
-  {name:'Royal Gold',  bg:['#0a1a63','#11267e','#1d3fc4'], accent:'#ffcf3f', gold:true,  deco:'flourish'},
-  {name:'Midnight',    bg:['#05103f','#0a1a63'],            accent:'#ffd84d', gold:true,  deco:'stars'},
-  {name:'Glory Rays',  bg:['#11267e','#2447c7'],            accent:'#ffd84d', gold:true,  deco:'rays'},
-  {name:'Celebration', bg:['#12308f','#1d3fc4'],            accent:'#ffcf3f', gold:true,  deco:'balloons'},
-  {name:'Pure Blue',   bg:['#0e2270','#1d3fc4'],            accent:'#ffffff', gold:false, deco:'bokeh'},
-  {name:'Rose & Gold', bg:['#46103f','#7a1f5c'],            accent:'#ffd9a6', gold:true,  deco:'flourish'},
+  {name:'Royal Navy',bg:['#101b36','#18294b'],accent:'#d9b66f',gold:true,deco:'flourish'},
+  {name:'Midnight Luxe',bg:['#111827','#202d3c'],accent:'#c9a96e',gold:true,deco:'stars'},
+  {name:'Regal Blue',bg:['#172554','#203b70'],accent:'#e8c56e',gold:true,deco:'rays'},
+  {name:'Burgundy Elegance',bg:['#321b2c','#4a293e'],accent:'#e7bd91',gold:true,deco:'flourish'},
+  {name:'Ivory & Gold',bg:['#f4f0e8','#e9e1d3'],accent:'#a77c3e',gold:true,deco:'bokeh'},
+  {name:'Emerald Grace',bg:['#102f32','#1b4545'],accent:'#d6bd7a',gold:true,deco:'flourish'},
 ];
 let bTmpl=0, bPhotoImg=null, logoImg=new Image(); logoImg.src=LOGO;
 function renderTmplRow(){
@@ -2490,7 +2490,7 @@ function drawBday(){
   const words=message.split(/\s+/);let row='',rows=[];
   words.forEach(word=>{const test=row?row+' '+word:word;if(ctx.measureText(test).width>W-230&&row){rows.push(row);row=word;}else row=test;});
   if(row)rows.push(row);
-  rows.slice(0,3).forEach((txt,i)=>ctx.fillText(txt,W/2,y+78+i*42,W-210));
+  rows.slice(0,2).forEach((txt,i)=>ctx.fillText(txt,W/2,y+78+i*42,W-210));
   ctx.fillStyle=p.muted;ctx.font='600 20px "Plus Jakarta Sans",sans-serif';
   ctx.fillText('WITH LOVE FROM YOUR NIC ASSEMBLY FAMILY',W/2,H-116);
   ctx.fillStyle=p.gold;ctx.font='500 19px "Plus Jakarta Sans",sans-serif';
