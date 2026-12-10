@@ -1312,7 +1312,7 @@ export default function App() {
       <>
         <div className="section-row" style={{margin:"20px 20px 12px"}}><div className="section-title">{title}</div><div className="event-meta">{files.length} items</div></div>
         {files.length ? <div className="media-grid">{files.map((file) => {
-          const label = file.name.replace(/^\\d+-/, "").replace(/\\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Assembly media";
+          const label = file.name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Assembly media";
           return <a className="media-card" href={file.url} target="_blank" rel="noreferrer" key={file.path} style={{textDecoration:"none"}}><img src={file.url} alt={label} loading="lazy" /><div className="media-caption">{label}</div></a>;
         })}</div> : <div className="media-empty">{emptyText}</div>}
       </>
