@@ -930,11 +930,23 @@ footer a:hover{color:var(--yellow-2)}
     <div class="field" id="emailField"><label>Email address</label><input type="email" id="auEmail" placeholder="you@email.com"></div>
     <div class="field hidden" id="phoneField"><label>Phone number</label><input type="tel" id="auPhone" placeholder="024 123 4567"></div>
     <div class="field"><label>Password</label><input type="password" id="auPass" placeholder="At least 6 characters"></div>
+    <div id="forgotPassword" style="text-align:right;margin:-7px 0 14px;font-size:.86rem"><a href="#" onclick="event.preventDefault();sendPasswordReset()" style="color:var(--blue-2);font-weight:700">Forgot password?</a></div>
     <label style="display:flex;align-items:center;gap:9px;font-size:.9rem;color:var(--muted);margin-bottom:16px;cursor:pointer">
       <input type="checkbox" id="auRemember" checked style="width:18px;height:18px;accent-color:var(--blue-2)"> Keep me signed in
     </label>
     <button class="btn btn-primary btn-block" id="authBtn" onclick="submitAuth()" style="padding:14px">Sign In</button>
     <div class="auth-switch" id="authSwitch" style="margin-top:14px">New here? <b onclick="setAuthMode('signup')">Create an account</b></div>
+  </div>
+</div>
+
+<!-- PASSWORD RECOVERY MODAL -->
+<div class="modal-bg" id="passwordResetModal">
+  <div class="modal">
+    <h2>Set a New Password</h2>
+    <p class="sub">Choose a new password for your NIC Assembly account.</p>
+    <div class="field"><label>New password</label><input type="password" id="newPassword" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
+    <div class="field"><label>Confirm new password</label><input type="password" id="confirmNewPassword" minlength="8" autocomplete="new-password" placeholder="Enter the password again"></div>
+    <button class="btn btn-primary btn-block" onclick="saveRecoveredPassword()" style="padding:14px">Update Password</button>
   </div>
 </div>
 
@@ -1137,14 +1149,14 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6
    Leave blank to run the local demo (great for previewing).
    ============================================================ */
 const CONFIG = {
-  SUPABASE_URL:        "https://nkvpaeshfsrnsyldixmd.supabase.co",   // your Supabase project URL
-  SUPABASE_ANON_KEY:   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rdnBhZXNoZnNybnN5bGRpeG1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1NjMyNjgsImV4cCI6MjA5NjEzOTI2OH0.DGg3g6wpXbFVkfMzWlku_KSwoFCc7c-4j5vSzRwmoP0",   // anon / public key (safe in browser)
-  PAYSTACK_PUBLIC_KEY: "pk_live_b64c2ccf2a20c5d12790a229905f5b74f49f4908",   // Paystack PUBLIC key
-  VERIFY_URL:          "/.netlify/functions/verify-payment",  // serverless verify endpoint
-  AI_URL:              "/.netlify/functions/ai-assistant"      // serverless AI assistant endpoint
+  SUPABASE_URL:        "https://nkvpaeshfsrnsyldixmd.supabase.co",
+  SUPABASE_ANON_KEY:   "sb_publishable_YIUKpdzKYt1QyhSQQnsVjQ_jxFAk-jc",
+  PAYSTACK_PUBLIC_KEY: "",
+  VERIFY_URL:          "/api/verify-payment",
+  AI_URL:              "/api/ai-assistant"
 };
 const LIVE     = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && window.supabase);
-const PAY_LIVE = !!(CONFIG.PAYSTACK_PUBLIC_KEY && window.PaystackPop);
+let PAY_LIVE = false;
 let sb = LIVE ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'nic-auth' } }) : null;
 
 /* ---------- demo storage shim (window.storage if present, else memory) ---------- */
@@ -1345,6 +1357,8 @@ function setAuthMode(m){
   document.getElementById('authSub').textContent=su?'Join the NIC Assembly family':'Sign in to your NIC Assembly account';
   document.getElementById('authBtn').textContent=su?'Create Account':'Sign In';
   document.getElementById('authSwitch').innerHTML=su?'Already have an account? <b onclick="setAuthMode(\'login\')">Sign in</b>':'New here? <b onclick="setAuthMode(\'signup\')">Create an account</b>';
+  const forgot=document.getElementById('forgotPassword');
+  if(forgot) forgot.style.display=(!su && authMethod==='email')?'block':'none';
 }
 function setAuthMethod(m){
   authMethod=m;
@@ -1352,12 +1366,45 @@ function setAuthMethod(m){
   document.getElementById('segPhone').classList.toggle('active',m==='phone');
   document.getElementById('emailField').classList.toggle('hidden',m!=='email');
   document.getElementById('phoneField').classList.toggle('hidden',m!=='phone');
+  const forgot=document.getElementById('forgotPassword');
+  if(forgot) forgot.style.display=(authMode==='login' && m==='email')?'block':'none';
 }
 function normPhone(p){ p=(p||'').replace(/[^\d]/g,''); if(p.startsWith('233')) return p; if(p.startsWith('0')) return '233'+p.slice(1); return p; }
 function authEmail(){
   if(authMethod==='email') return document.getElementById('auEmail').value.trim().toLowerCase();
   const ph=normPhone(document.getElementById('auPhone').value);
   return ph.length>=9 ? ('p'+ph+'@phone.nicassembly.app') : '';
+}
+async function sendPasswordReset(){
+  if(!LIVE){ toast('Password recovery is available when the live account service is connected.','err'); return; }
+  if(authMethod!=='email'){ toast('Select Email to reset your password.','err'); return; }
+  const email=authEmail();
+  if(!email){ toast('Enter your email address first.','err'); return; }
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/'});
+    if(error) throw error;
+    toast('If an account exists for that email, a password reset link has been sent.','ok');
+  }catch(e){ toast(e.message||'Could not send the reset email.','err'); }
+}
+async function saveRecoveredPassword(){
+  const password=document.getElementById('newPassword').value;
+  const confirm=document.getElementById('confirmNewPassword').value;
+  if(!password || password.length<8){toast('Use at least 8 characters for the new password.','err');return;}
+  if(password!==confirm){toast('The passwords do not match.','err');return;}
+  try{
+    const {error}=await sb.auth.updateUser({password});
+    if(error) throw error;
+    document.getElementById('newPassword').value='';
+    document.getElementById('confirmNewPassword').value='';
+    closeModal('passwordResetModal');
+    toast('Password updated. You can now sign in with your new password.','ok');
+  }catch(e){toast(e.message||'Could not update the password.','err');}
+}
+function setupPasswordRecovery(){
+  if(!LIVE) return;
+  sb.auth.onAuthStateChange((event)=>{
+    if(event==='PASSWORD_RECOVERY') openModal('passwordResetModal');
+  });
 }
 async function submitAuth(){
   const su=authMode==='signup';
@@ -1460,6 +1507,10 @@ document.getElementById('payMethods').addEventListener('click',e=>{
   document.getElementById('cardFields').classList.toggle('hidden',momo);
 });
 function processPayment(){
+  if(LIVE && !PAY_LIVE){
+    toast('Online giving is temporarily unavailable while secure payment setup is completed. No payment has been taken.','err');
+    return;
+  }
   if(PAY_LIVE){
     const raw=(document.getElementById('donContact').value||'').trim();
     const email=raw.includes('@')?raw:'giving@copnicassembly.org';
@@ -1954,7 +2005,9 @@ async function aiSend(preset){
   aiBusy=true; const btn=document.getElementById('aiSendBtn'); if(btn) btn.disabled=true;
   const row=aiAppend('assistant','',true);
   try{
-    const r=await fetch(CONFIG.AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:aiHistory.slice(-12)})});
+    const {data:{session:aiSession}}=await sb.auth.getSession();
+    if(!aiSession) throw new Error('not_authenticated');
+    const r=await fetch(CONFIG.AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+aiSession.access_token},body:JSON.stringify({messages:aiHistory.slice(-12)})});
     if(!r.ok) throw new Error(r.status===503?'not_configured':'unavailable');
     const data=await r.json();
     const reply=(data.reply||'').trim()||'I\u2019m not sure how to answer that. Could you rephrase?';
@@ -1963,7 +2016,9 @@ async function aiSend(preset){
   }catch(e){
     const msg = e.message==='not_configured'
       ? 'The assistant isn\u2019t switched on yet. Please check back soon. 🙏'
-      : 'Sorry, the assistant is unavailable right now. Please try again later.';
+      : e.message==='not_authenticated'
+        ? 'Please sign in again to use the Faith Assistant.'
+        : 'Sorry, the assistant is unavailable right now. Please try again later.';
     if(row) row.querySelector('.ai-bubble').innerHTML=msg;
   }finally{ aiBusy=false; if(btn) btn.disabled=false; const c=document.getElementById('aiChat'); if(c) c.scrollTop=c.scrollHeight; }
 }
@@ -2259,10 +2314,24 @@ function showModeBadge(){
   document.body.appendChild(b);
 }
 
+/* ---------- SERVER-SIDE PAYMENT CONFIG ---------- */
+async function loadPaymentConfig(){
+  if(!LIVE) return;
+  try{
+    const r=await fetch('/api/payment-config',{headers:{'Accept':'application/json'}});
+    if(!r.ok) return;
+    const cfg=await r.json();
+    if(cfg.enabled && cfg.publicKey && window.PaystackPop){
+      CONFIG.PAYSTACK_PUBLIC_KEY=cfg.publicKey;
+      PAY_LIVE=true;
+    }
+  }catch(e){ PAY_LIVE=false; }
+}
+
 /* ---------- INIT ---------- */
 async function init(){
   document.getElementById('year').textContent=new Date().getFullYear();
-  if(LIVE){ try{ await Data.restoreSession(); }catch(e){} }
+  if(LIVE){ setupPasswordRecovery(); try{ await loadPaymentConfig(); }catch(e){} try{ await Data.restoreSession(); }catch(e){} }
   await Data.loadContent();
   if(!LIVE && !session){ try{ const em=await store.get('nic_sess'); if(em){ const u=demoUsers.find(x=>x.email===em); if(u) session=u; } }catch(e){} }
   renderAuth(); renderEvents(); renderFlyers(); renderCalendar(); renderAdmin(); renderTmplRow(); renderMinistries(); renderGallery(); renderMedia(); renderLive();
