@@ -1628,7 +1628,7 @@ function previewFlyer(e){
   r.onload=ev=>{ flyerImgData=ev.target.result; document.getElementById('flDrop').innerHTML=`<img src="${flyerImgData}" style="max-height:160px;margin:0 auto;border-radius:10px">`; };
   r.readAsDataURL(file);
 }
-async async function publishFlyer(){
+async function publishFlyer(){
   const title=document.getElementById('flTitle').value.trim();
   if(!title){toast('Enter a title','err');return;}
   const type=document.getElementById('flType').value, cap=document.getElementById('flCap').value;
@@ -2062,7 +2062,7 @@ function previewOfficerPhoto(e){
   const f=e.target.files[0]; if(!f)return; ofPhotoFile=f;
   const r=new FileReader(); r.onload=ev=>{ ofPhotoData=ev.target.result; document.getElementById('ofPhotoPreview').innerHTML=`<img src="${ofPhotoData}">`; }; r.readAsDataURL(f);
 }
-async async function saveOfficer(){
+async function saveOfficer(){
   if(!isAdmin()){toast('Staff access required','err');return;}
   const name=document.getElementById('ofName').value.trim();
   if(!name){toast('Enter a name','err');return;}
@@ -2134,7 +2134,7 @@ function renderLive(){
   }
 }
 function openLiveModal(){ if(!isAdmin()){toast('Staff access required','err');return;} openModal('liveModal'); }
-async async function saveLive(){
+async function saveLive(){
   if(!isAdmin()){toast('Staff access required','err');return;}
   const url=document.getElementById('lvUrl').value.trim();
   const title=document.getElementById('lvTitle').value.trim()||'Live Service';
