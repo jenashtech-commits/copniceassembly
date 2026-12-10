@@ -807,6 +807,14 @@ export default function App() {
   const [liveSermons, setLiveSermons] = useState([]);
   const [contentLoading, setContentLoading] = useState(false);
   const [contentError, setContentError] = useState("");
+  const eventDate = (event) => {
+    const raw = event?.event_date ? `${event.event_date}T12:00:00` : event?.starts_at;
+    const parsed = raw ? new Date(raw) : null;
+    return parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
+  };
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const upcomingEvents = liveEvents.filter((event) => { const date = eventDate(event); return date && date >= today; }).sort((a, b) => eventDate(a) - eventDate(b));
+  const pastEvents = liveEvents.filter((event) => { const date = eventDate(event); return date && date < today; }).sort((a, b) => eventDate(b) - eventDate(a));
 
   useEffect(() => {
     if (!supabase) return;
@@ -1077,10 +1085,9 @@ export default function App() {
           </div>
           <div className="event-list">
             {contentLoading && <div className="event-meta">Loading events…</div>}
-            {!contentLoading && liveEvents.slice(0, 3).map((event) => {
-              const dateValue = event.starts_at || event.event_date;
-              const date = dateValue ? new Date(dateValue) : null;
-              const validDate = date && !Number.isNaN(date.getTime());
+            {!contentLoading && upcomingEvents.slice(0, 3).map((event) => {
+              const date = eventDate(event);
+              const validDate = !!date;
               const day = validDate ? date.toLocaleDateString("en-GB", { day:"2-digit" }) : "—";
               const mon = validDate ? date.toLocaleDateString("en-GB", { month:"short" }) : "";
               const time = event.event_time || (validDate ? date.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : "");
@@ -1098,7 +1105,7 @@ export default function App() {
                 </div>
               );
             })}
-            {!contentLoading && liveEvents.length === 0 && <div className="event-meta">No published upcoming events yet.</div>}
+            {!contentLoading && upcomingEvents.length === 0 && <div className="event-meta">No upcoming events at the moment.</div>}
           </div>
         </div>
         <div className="spacer" />
@@ -1217,13 +1224,12 @@ export default function App() {
       <div className="scroll">
         <div className="section">
           {contentLoading && <div className="event-meta" style={{padding:16}}>Loading events…</div>}
-          {liveEvents.map((event) => {
-            const dateValue = event.starts_at || event.event_date;
-            const date = dateValue ? new Date(dateValue) : null;
-            const validDate = date && !Number.isNaN(date.getTime());
-            const day = validDate ? date.toLocaleDateString("en-GB", {day:"2-digit"}) : "—";
-            const mon = validDate ? date.toLocaleDateString("en-GB", {month:"short"}) : "";
-            const time = event.event_time || (validDate ? date.toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"}) : "");
+          <div className="section-row"><div className="section-title">Upcoming Events</div></div>
+          {upcomingEvents.map((event) => {
+            const date = eventDate(event);
+            const day = date ? date.toLocaleDateString("en-GB", {day:"2-digit"}) : "—";
+            const mon = date ? date.toLocaleDateString("en-GB", {month:"short"}) : "";
+            const time = event.event_time || "";
             return (
               <div className="event-item" key={event.id} style={{marginBottom:12}}>
                 <div className="event-date-box">
@@ -1238,7 +1244,30 @@ export default function App() {
               </div>
             );
           })}
-          {!contentLoading && liveEvents.length === 0 && <div className="event-meta" style={{padding:16}}>{contentError ? "Events are temporarily unavailable." : "No published events yet."}</div>}
+          {!contentLoading && upcomingEvents.length === 0 && <div className="event-meta" style={{padding:"4px 0 16px"}}>No upcoming events at the moment.</div>}
+          <div className="section-row" style={{marginTop:24}}><div className="section-title">Past Events</div></div>
+          {pastEvents.map((event) => {
+            const date = eventDate(event);
+            const day = date ? date.toLocaleDateString("en-GB", {day:"2-digit"}) : "—";
+            const mon = date ? date.toLocaleDateString("en-GB", {month:"short"}) : "";
+            const time = event.event_time || "";
+            return (
+              <div className="event-item" key={event.id} style={{marginBottom:12, opacity:0.88}}>
+                <div className="event-date-box">
+                  <div className="event-day">{day}</div>
+                  <div className="event-mon">{mon}</div>
+                </div>
+                <div className="event-info">
+                  <div className="event-name">{event.title}</div>
+                  <div className="event-meta">{[time, event.location].filter(Boolean).join(" · ")}</div>
+                  {event.description && <div style={{fontSize:11, color:B.textSoft, marginTop:4, lineHeight:1.4}}>{event.description}</div>}
+                </div>
+                <div className="event-meta" style={{fontSize:10, fontWeight:700}}>PAST</div>
+              </div>
+            );
+          })}
+          {!contentLoading && pastEvents.length === 0 && <div className="event-meta" style={{padding:"4px 0 16px"}}>No past events to show.</div>}
+          {!contentLoading && liveEvents.length === 0 && contentError && <div className="event-meta" style={{padding:16}}>Events are temporarily unavailable.</div>}
         </div>
         <div className="spacer" />
       </div>
