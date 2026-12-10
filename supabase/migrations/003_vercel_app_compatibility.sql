@@ -27,6 +27,17 @@ drop policy if exists "Public can view flyer categories" on public.flyer_categor
 create policy "Public can view flyer categories" on public.flyer_categories
 for select to anon, authenticated using (true);
 
+-- Public browser access needs both RLS policies and SQL privileges.
+grant usage on schema public to anon;
+grant select on public.events, public.sermons, public.flyer_categories to anon;
+grant insert, update, delete on public.events, public.sermons to authenticated;
+grant delete on public.flyer_categories to authenticated;
+
+drop policy if exists "Admins can delete flyer categories" on public.flyer_categories;
+create policy "Admins can delete flyer categories" on public.flyer_categories
+for delete to authenticated
+using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
+
 -- Officer directory.
 create table if not exists public.officers (
   id uuid primary key default gen_random_uuid(),
