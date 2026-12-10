@@ -928,52 +928,59 @@ export default function App() {
       setResourceFiles(toMedia(resourcesResult.data, "resources"));
       setMediaLoading(false);
 
-      // Classify flyers using both filename clues and text read from the actual card.
+      // Show every flyer immediately using filename clues, then refine each card with OCR.
       const classifyName = (file) => {
         const name = file.name.toLowerCase().replace(/[_-]+/g, " ");
         if (/birthday|bday|born day/.test(name)) return "birthday";
         if (/programme|program|service|meeting|prayer|convention|crusade|launch|conference|retreat|worship|evangelism|youth|women|men|children/.test(name)) return "programme";
-        return "";
+        return "other";
       };
       const birthdayWords = /happy birthday|birthday|born day|birthday wishes|many happy returns|another year older|celebrat(?:e|ing|ion).{0,35}birth/i;
       const programmeWords = /programme|program|church service|worship service|prayer meeting|all night|convention|crusade|conference|retreat|launch|fellowship|youth week|women.?s ministry|men.?s ministry|evangelism|bible study|thanksgiving/i;
-      const groups = { programme: [], birthday: [], other: [] };
+      const makeCard = (file, category) => ({
+        ...file,
+        displayTitle: category === "birthday" ? "Birthday Card" : category === "programme" ? "Church Programme" : "Assembly Flyer"
+      });
+      const initialGroups = { programme: [], birthday: [], other: [] };
+      loadedFlyers.forEach((file) => {
+        const category = classifyName(file);
+        initialGroups[category].push(makeCard(file, category));
+      });
+      setFlyerGroups(initialGroups);
+      setFlyerSorting(loadedFlyers.length > 0);
+
       let worker = null;
       try {
-        worker = await createWorker("eng");
+        if (loadedFlyers.length) worker = await createWorker("eng");
+        // OCR runs sequentially, but cards are visible and corrected one at a time.
         for (const file of loadedFlyers.slice(0, 100)) {
           if (!active) break;
-          const nameClass = classifyName(file);
-          let category = nameClass;
-          // Read the printed wording too; card text takes precedence over a vague filename.
+          let category = classifyName(file);
           try {
             const result = await worker.recognize(file.url);
-            const cardText = (result?.data?.text || "").replace(/\s+/g, " ");
+            const cardText = (result?.data?.text || "").replace(/\\s+/g, " ");
             if (birthdayWords.test(cardText)) category = "birthday";
             else if (programmeWords.test(cardText)) category = "programme";
-            else if (!category) category = "other";
           } catch {
-            if (!category) category = "other";
+            // Keep the immediately displayed filename-based category if this image cannot be read.
           }
-          groups[category || "other"].push({ ...file, displayTitle: category === "birthday" ? "Birthday Card" : category === "programme" ? "Church Programme" : "Assembly Flyer" });
+          if (!active) break;
+          setFlyerGroups((previous) => {
+            const next = {
+              programme: previous.programme.filter((item) => item.path !== file.path),
+              birthday: previous.birthday.filter((item) => item.path !== file.path),
+              other: previous.other.filter((item) => item.path !== file.path),
+            };
+            next[category].push(makeCard(file, category));
+            return next;
+          });
         }
-        // Keep any files beyond the OCR batch, using their filename clues.
-        loadedFlyers.slice(100).forEach((file) => {
-          const category = classifyName(file) || "other";
-          groups[category].push({ ...file, displayTitle: category === "birthday" ? "Birthday Card" : category === "programme" ? "Church Programme" : "Assembly Flyer" });
-        });
       } catch (error) {
-        // If OCR cannot start, keep the media usable and fall back to filename classification.
-        loadedFlyers.forEach((file) => {
-          const category = classifyName(file) || "other";
-          groups[category].push({ ...file, displayTitle: category === "birthday" ? "Birthday Card" : category === "programme" ? "Church Programme" : "Assembly Flyer" });
-        });
+        // The filename-based groups are already visible if OCR cannot start.
+        console.error("Flyer OCR could not start:", error);
       } finally {
         if (worker) await worker.terminate();
-        if (active) {
-          setFlyerGroups(groups);
-          setFlyerSorting(false);
-        }
+        if (active) setFlyerSorting(false);
       }
     };
     loadAssemblyData();
