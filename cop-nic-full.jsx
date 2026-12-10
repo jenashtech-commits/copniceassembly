@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase, isSupabaseConfigured } from "./src/lib/supabase.js";
 
-const LOGO_URL = "/mnt/user-data/uploads/1001386577.jpg";
+const LOGO_URL = "";
 
 /* ─── BRAND COLORS from the official logo ─── */
 const B = {
@@ -149,15 +149,28 @@ const css = `
 body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0a0f3a; }
 
 .shell {
-  width: 390px;
-  height: 844px;
+  width: min(100%, 480px);
+  height: min(100dvh, 920px);
+  min-height: 620px;
   background: var(--offWhite);
-  border-radius: 44px;
+  border-radius: 28px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   box-shadow: 0 40px 120px rgba(10,21,96,0.6), 0 0 0 1px rgba(255,255,255,0.08);
   position: relative;
+}
+.brand-mark {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--blueDeep); font-family: Georgia, serif; font-size: 30px; font-weight: 700;
+}
+.header-logo .brand-mark { font-size: 22px; }
+@media (max-width: 600px) {
+  .shell { width: 100%; height: 100dvh; min-height: 100dvh; border-radius: 0; }
+}
+@media (min-width: 601px) {
+  .shell { height: min(920px, calc(100dvh - 48px)); }
 }
 .status-bar {
   height: 44px;
@@ -883,7 +896,7 @@ export default function App() {
   const AuthView = () => (
     <div className="auth-screen">
       <div className="auth-logo-wrap">
-        <img src={LOGO_URL} alt="COP NIC Assembly" />
+        <span className="brand-mark" aria-label="NIC Assembly">✝</span>
       </div>
       <div className="auth-church-name">The Church of Pentecost</div>
       <div className="auth-assembly">NIC Assembly</div>
@@ -988,7 +1001,7 @@ export default function App() {
       <div className="header-top">
         <div className="header-brand">
           <div className="header-logo">
-            <img src={LOGO_URL} alt="logo" />
+            <span className="brand-mark" aria-label="NIC Assembly">✝</span>
           </div>
           <div>
             <div className="header-name">The Church of Pentecost</div>
