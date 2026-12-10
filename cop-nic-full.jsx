@@ -1293,7 +1293,7 @@ export default function App() {
             <span className="status-time">9:41</span>
             <div className="status-right"><span>●●●●</span><span>WiFi</span><span>🔋</span></div>
           </div>
-          <div className="scroll"><AuthView /></div>
+          <div className="scroll">{AuthView()}</div>
         </div>
       </div>
     );
