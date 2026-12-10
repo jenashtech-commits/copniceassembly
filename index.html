@@ -438,18 +438,24 @@ footer a:hover{color:var(--yellow-2)}
   main{padding:0 16px}
 }
 
-/* WhatsApp-inspired fixed bottom app navigation */
-body{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
-.app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
-.app-bottom-nav button{appearance:none;border:0;background:transparent;color:#727b9d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px 2px;font:600 .69rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;border-radius:12px;transition:color .18s,background .18s}
-.app-bottom-nav button .bn-icon{display:grid;place-items:center;width:42px;height:27px;border-radius:18px;font-size:1.35rem;line-height:1;color:inherit}
-.app-bottom-nav button.active{color:var(--blue);font-weight:800}
-.app-bottom-nav button.active .bn-icon{background:var(--blue-soft)}
+/* WhatsApp-inspired bottom navigation: mobile app layout only */
+.app-bottom-nav{display:none}
 .profile-card{max-width:620px;margin-top:24px;padding:24px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-sm)}
 .profile-avatar{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--blue),var(--blue-3));color:#fff;font-size:1.35rem;font-weight:800;margin-bottom:16px}
 .profile-card h3{font-size:1.25rem;margin-bottom:5px}.profile-meta{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:18px}
-@media(min-width:900px){.app-bottom-nav{max-width:620px;left:50%;right:auto;transform:translateX(-50%);bottom:16px;border:1px solid var(--line);border-radius:20px;padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));box-shadow:0 12px 35px rgba(17,38,126,.18)}}
-@media(max-width:560px){body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}.app-bottom-nav{padding-left:8px;padding-right:8px}.app-bottom-nav button{font-size:.66rem}}
+@media(max-width:767px){
+  body.app-loaded{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+  body.app-loaded .app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
+  .app-bottom-nav button{appearance:none;border:0;background:transparent;color:#727b9d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px 2px;font:600 .69rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;border-radius:12px;transition:color .18s,background .18s}
+  .app-bottom-nav button .bn-icon{display:grid;place-items:center;width:42px;height:27px;border-radius:18px;font-size:1.35rem;line-height:1;color:inherit}
+  .app-bottom-nav button.active{color:var(--blue);font-weight:800}
+  .app-bottom-nav button.active .bn-icon{background:var(--blue-soft)}
+}
+@media(max-width:560px){
+  body.app-loaded{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  body.app-loaded .app-bottom-nav{padding-left:8px;padding-right:8px}
+  .app-bottom-nav button{font-size:.66rem}
+}
 </style>
 </head>
 <body>
@@ -2389,7 +2395,7 @@ async function init(){
   showModeBadge();
   const statuses=['Preparing the sanctuary…','Loading events & calendar…','Tuning the worship…','Welcome home 🙏'];
   let i=0; const si=setInterval(()=>{i++;if(i<statuses.length)document.getElementById('loadStatus').textContent=statuses[i];},620);
-  setTimeout(()=>{clearInterval(si);document.getElementById('loader').classList.add('gone');},2600);
+  setTimeout(()=>{clearInterval(si);document.getElementById('loader').classList.add('gone');document.body.classList.add('app-loaded');},2600);
 }
 init();
 
