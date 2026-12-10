@@ -2465,7 +2465,7 @@ function resetBdayCrop(){bCropZoom=1;bCropX=0;bCropY=0;document.getElementById('
       if(!bCropDragState||!bPhotoImg)return;
       const rect=el.getBoundingClientRect(),dx=(e.clientX-bCropDragState.x)/rect.width*2,dy=(e.clientY-bCropDragState.y)/rect.height*2;
       const iw=bPhotoImg.naturalWidth,ih=bPhotoImg.naturalHeight,side=Math.min(iw,ih)/bCropZoom;
-      const rangeX=(iw-side)/Math.max(1,iw-side),rangeY=(ih-side)/Math.max(1,ih-side);
+      const rangeX=iw>side?side/(iw-side):0,rangeY=ih>side?side/(ih-side):0;
       bCropX=Math.max(-1,Math.min(1,bCropDragState.cropX-dx*rangeX));
       bCropY=Math.max(-1,Math.min(1,bCropDragState.cropY-dy*rangeY));
       drawBdayCropPreview();drawBday();
