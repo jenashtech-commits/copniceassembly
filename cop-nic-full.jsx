@@ -1459,7 +1459,7 @@ export default function App() {
       {mediaLoading && <div className="media-empty">Loading your existing Supabase media…</div>}
       {mediaError && <div className="media-empty">The existing media could not be listed. Storage listing permission may be missing. ({mediaError})</div>}
       {!mediaLoading && <>
-        {flyerSorting && <div className="media-empty">Reading card wording and sorting flyers into categories…</div>}
+        {flyerSorting && memberProfile?.role === "admin" && <div className="media-empty">Reading card wording and sorting flyers into categories…</div>}
         <FlyerSection title="Programme Flyers" files={flyerGroups.programme} emptyText="No programme flyers found."/>
         <FlyerSection title="Birthday Card Flyers" files={flyerGroups.birthday} emptyText="No birthday cards found."/>
         <FlyerSection title="Other Flyers" files={flyerGroups.other} emptyText="Other assembly flyers will appear here."/>
