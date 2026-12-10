@@ -12,6 +12,19 @@ create table if not exists public.profiles (
   account_status text not null default 'active' check (account_status in ('active', 'pending', 'suspended')),
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
+-- Existing projects may already have a minimal profiles table.
+-- Add the columns used by the member profile and protection trigger.
+alter table public.profiles
+  add column if not exists phone text,
+  add column if not exists assembly_name text not null default 'NIC Assembly',
+  add column if not exists membership_number text,
+  add column if not exists account_status text not null default 'active',
+  add column if not exists updated_at timestamptz not null default now();
+
+create unique index if not exists profiles_membership_number_uidx
+  on public.profiles (membership_number)
+  where membership_number is not null;
+
 create table if not exists public.events (
   id uuid primary key default gen_random_uuid(), title text not null, description text, location text,
   starts_at timestamptz not null, ends_at timestamptz, image_url text,
