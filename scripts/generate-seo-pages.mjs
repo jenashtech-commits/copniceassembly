@@ -60,11 +60,25 @@ async function fetchPublished(table, select, order) {
   return response.json();
 }
 
+async function fetchMinistryGallery() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return [];
+  const url = new URL("/rest/v1/gallery", SUPABASE_URL);
+  url.searchParams.set("select", "title,image_url,created_at");
+  url.searchParams.set("order", "created_at.desc");
+  const response = await fetch(url, { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } });
+  if (!response.ok) {
+    console.warn("Ministry gallery photos could not be loaded for SEO pages (HTTP " + response.status + ").");
+    return [];
+  }
+  return response.json();
+}
+
 await fs.mkdir(OUT, { recursive: true });
 const [events, sermons] = await Promise.all([
   fetchPublished("events", "id,title,event_date,event_time,location,category,description,starts_at,ends_at,image_url", "starts_at.asc"),
   fetchPublished("sermons", "id,title,speaker,scripture,sermon_date,category,duration_minutes,summary,notes,audio_url", "sermon_date.desc")
 ]);
+const ministryGallery = await fetchMinistryGallery();
 
 const urls = [`${SITE}/`];
 const eventCards = [];
@@ -309,8 +323,20 @@ for (const ministry of ministries) {
   const canonical = SITE + route;
   const titleName = ministry.fullName || name;
   const description = ministry.summary;
+  const galleryTitleBySlug = {
+    "children-s-ministry": "CHILDREN MINISTRY WEEK",
+    "youth-ministry": "Youth Ministry",
+    "pemem": "PEMEM WEEK"
+  };
+  const galleryTitle = galleryTitleBySlug[slug];
+  const ministryPhotos = galleryTitle
+    ? ministryGallery.filter(photo => String(photo.title || "").trim().toLowerCase() === galleryTitle.toLowerCase() && photo.image_url).slice(0, 8)
+    : [];
+  const photoSection = ministryPhotos.length
+    ? '<h2>Ministry photos</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 26px">' + ministryPhotos.map(photo => '<a href="' + escapeHtml(photo.image_url) + '" target="_blank" rel="noopener noreferrer" style="display:block"><img src="' + escapeHtml(photo.image_url) + '" alt="' + escapeHtml(titleName) + ' at NIC Assembly" loading="lazy" style="width:100%;height:170px;object-fit:cover;border-radius:12px;border:1px solid #e4e8f6"></a>').join('') + '</div>'
+    : '';
   const list = (heading, items) => '<h2>' + heading + '</h2><ul>' + items.map(item => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul>';
-  const body = '<div class="kicker">NIC Assembly · Ministry</div><h1>' + escapeHtml(icon) + ' ' + escapeHtml(titleName) + '</h1><p>' + escapeHtml(ministry.summary) + '</p><h2>Purpose and mission</h2><p>' + escapeHtml(ministry.purpose) + '</p>' + list('Areas of focus', ministry.focus) + '<h2>Who the ministry serves</h2><p>' + escapeHtml(ministry.audience) + '</p><h2>Biblical foundation</h2><p>' + escapeHtml(ministry.scripture) + '</p><p>These descriptions are based on the ministry mandates and published information of The Church of Pentecost. Local activities and arrangements at NIC Assembly may vary.</p>' + (ministry.source ? '<p class="meta">Official Church of Pentecost resource: <a href="' + escapeHtml(ministry.source) + '" target="_blank" rel="noopener noreferrer">Read more</a></p>' : '') + '<p><a href="/ministries/">Explore all NIC Assembly ministries</a></p>';
+  const body = '<div class="kicker">NIC Assembly · Ministry</div><h1>' + escapeHtml(icon) + ' ' + escapeHtml(titleName) + '</h1>' + photoSection + '<p>' + escapeHtml(ministry.summary) + '</p><h2>Purpose and mission</h2><p>' + escapeHtml(ministry.purpose) + '</p>' + list('Areas of focus', ministry.focus) + '<h2>Who the ministry serves</h2><p>' + escapeHtml(ministry.audience) + '</p><h2>Biblical foundation</h2><p>' + escapeHtml(ministry.scripture) + '</p><p>These descriptions are based on the ministry mandates and published information of The Church of Pentecost. Local activities and arrangements at NIC Assembly may vary.</p>' + (ministry.source ? '<p class="meta">Official Church of Pentecost resource: <a href="' + escapeHtml(ministry.source) + '" target="_blank" rel="noopener noreferrer">Read more</a></p>' : '') + '<p><a href="/ministries/">Explore all NIC Assembly ministries</a></p>';
   const jsonLd = { '@context':'https://schema.org', '@type':'WebPage', name:titleName + ' | NIC Assembly', description, url:canonical, isPartOf:{ '@type':'WebSite', name:'The Church of Pentecost — NIC Assembly', url:SITE } };
   const dir = path.join(OUT, 'ministries', slug);
   await fs.mkdir(dir, { recursive:true });
