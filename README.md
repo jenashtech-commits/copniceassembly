@@ -46,7 +46,7 @@ Use Paystack test credentials and test transactions in Preview first. Do not ena
 Add this server-side variable in Vercel:
 
 - `GEMINI_API_KEY` — API key created in Google AI Studio
-- `GEMINI_MODEL` — optional model override; default is `gemini-3.6-flash`
+- `GEMINI_MODEL` — optional model override; default is `gemini-3.5-flash-lite`
 
 The endpoint uses the Gemini Developer API `generateContent` REST method. It validates the member's Supabase session before sending a request, keeps the API key on the server, limits conversation history and response length, and returns a friendly unavailable message if the free quota is exhausted or the service is temporarily unavailable.
 
