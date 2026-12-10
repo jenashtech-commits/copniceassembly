@@ -789,6 +789,11 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
+  const [memberProfile, setMemberProfile] = useState(null);
+  const [liveEvents, setLiveEvents] = useState([]);
+  const [liveSermons, setLiveSermons] = useState([]);
+  const [contentLoading, setContentLoading] = useState(false);
+  const [contentError, setContentError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -802,6 +807,35 @@ export default function App() {
     });
     return () => result.data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!supabase || !currentUser) {
+      setMemberProfile(null);
+      setLiveEvents([]);
+      setLiveSermons([]);
+      return;
+    }
+    let active = true;
+    const loadAssemblyData = async () => {
+      setContentLoading(true);
+      setContentError("");
+      const [profileResult, eventsResult, sermonsResult] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle(),
+        supabase.from("events").select("*").eq("published", true).order("starts_at", { ascending: true }).limit(20),
+        supabase.from("sermons").select("*").eq("published", true).order("sermon_date", { ascending: false }).limit(20),
+      ]);
+      if (!active) return;
+      if (profileResult.error) setContentError(profileResult.error.message);
+      else setMemberProfile(profileResult.data || null);
+      if (eventsResult.error) setContentError((previous) => previous || eventsResult.error.message);
+      else setLiveEvents(eventsResult.data || []);
+      if (sermonsResult.error) setContentError((previous) => previous || sermonsResult.error.message);
+      else setLiveSermons(sermonsResult.data || []);
+      setContentLoading(false);
+    };
+    loadAssemblyData();
+    return () => { active = false; };
+  }, [currentUser]);
 
   const handleSignIn = async () => {
     setAuthMessage("");
@@ -971,7 +1005,7 @@ export default function App() {
   const HomeScreen = () => (
     <>
       <Header>
-        <div className="greeting-line">Welcome back, Kofi 👋</div>
+        <div className="greeting-line">Welcome back, {(memberProfile?.full_name || currentUser?.user_metadata?.full_name || currentUser?.email?.split("@")[0] || "Member")} 👋</div>
         <div className="header-title">Grow in <em>Faith</em> &amp; <em>Spirit</em></div>
       </Header>
       <div className="scroll">
@@ -1006,7 +1040,8 @@ export default function App() {
                 <div className={`quick-icon ${q.cls}`}>{q.icon}</div>
                 <div className="quick-label">{q.label}</div>
               </div>
-            ))}
+            )})}
+            {!contentLoading && liveEvents.length === 0 && <div className="event-meta">No published upcoming events yet.</div>}
           </div>
         </div>
 
@@ -1029,11 +1064,15 @@ export default function App() {
             <div className="section-link">See all →</div>
           </div>
           <div className="event-list">
-            {[
-              { day:"06", mon:"Apr", name:"Youth Alive Service",      meta:"6:00 PM · Main Auditorium" },
-              { day:"13", mon:"Apr", name:"Men's Fellowship",         meta:"7:30 AM · Fellowship Hall" },
-              { day:"20", mon:"Apr", name:"Healing & Miracle Night",  meta:"5:00 PM · Outdoor Grounds" },
-            ].map((ev, i) => (
+            {contentLoading && <div className="event-meta">Loading events…</div>}
+            {!contentLoading && liveEvents.slice(0, 3).map((event) => {
+              const dateValue = event.starts_at || event.event_date;
+              const date = dateValue ? new Date(dateValue) : null;
+              const day = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-GB", { day:"2-digit" }) : "—";
+              const mon = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-GB", { month:"short" }) : "";
+              const time = event.event_time || (date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : "");
+              const ev = { day, mon, name:event.title, meta:[time, event.location].filter(Boolean).join(" · ") };
+              return (
               <div className="event-item" key={i}>
                 <div className="event-date-box">
                   <div className="event-day">{ev.day}</div>
@@ -1109,7 +1148,12 @@ export default function App() {
       <div className="scroll">
         <div className="section">
           <div className="sermon-list" style={{paddingBottom: 28}}>
-            {SERMONS.map((s) => (
+            {(liveSermons.length ? liveSermons.map((sermon) => ({
+              id: sermon.id, title: sermon.title, speaker: sermon.speaker || "NIC Assembly",
+              scripture: sermon.scripture || "", date: sermon.sermon_date ? new Date(sermon.sermon_date).toLocaleDateString() : "",
+              tag: sermon.category || "Sermon", duration: sermon.duration_minutes ? sermon.duration_minutes + " min" : "",
+              notes: Array.isArray(sermon.notes) ? sermon.notes : [], source: "NIC Assembly"
+            })) : []).map((s) => (
               <div className="sermon-card" key={s.id}>
                 <div className="sermon-card-top">
                   <div className="sermon-tag-pill">{s.tag}</div>
@@ -1143,6 +1187,7 @@ export default function App() {
                 </div>
               </div>
             ))}
+            {!contentLoading && liveSermons.length === 0 && <div className="event-meta" style={{padding:16}}>{contentError ? "Sermons are temporarily unavailable." : "No published sermons yet."}</div>}
           </div>
         </div>
       </div>
@@ -1157,13 +1202,18 @@ export default function App() {
       </Header>
       <div className="scroll">
         <div className="section">
-          {[
-            { day:"06", mon:"Apr", name:"Youth Alive Service", meta:"6:00 PM · Main Auditorium", desc:"An electrifying evening of worship, prayer and the Word for the youth." },
-            { day:"13", mon:"Apr", name:"Men's Fellowship Meeting", meta:"7:30 AM · Fellowship Hall", desc:"Monthly gathering for the men of NIC Assembly — prayer, accountability, and fellowship." },
-            { day:"20", mon:"Apr", name:"Healing & Miracle Night", meta:"5:00 PM · Outdoor Grounds", desc:"A special crusade night. Come expecting God to move in power." },
-            { day:"27", mon:"Apr", name:"Women's Ministry Sunday", meta:"9:00 AM · Main Sanctuary", desc:"Celebrating the women of NIC Assembly with a special service and programme." },
-            { day:"04", mon:"May", name:"Annual Assembly Week", meta:"All Week · Various Venues", desc:"Week-long celebration with prayer, revival meetings, and outdoor outreach." },
-          ].map((ev, i) => (
+          {liveEvents.map((event) => {
+            const dateValue = event.starts_at || event.event_date;
+            const date = dateValue ? new Date(dateValue) : null;
+            const validDate = date && !Number.isNaN(date.getTime());
+            const ev = {
+              day: validDate ? date.toLocaleDateString("en-GB", {day:"2-digit"}) : "—",
+              mon: validDate ? date.toLocaleDateString("en-GB", {month:"short"}) : "",
+              name: event.title,
+              meta: [event.event_time || (validDate ? date.toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"}) : ""), event.location].filter(Boolean).join(" · "),
+              desc: event.description || ""
+            };
+            return (
             <div className="event-item" key={i} style={{marginBottom:12}}>
               <div className="event-date-box">
                 <div className="event-day">{ev.day}</div>
@@ -1175,7 +1225,8 @@ export default function App() {
                 <div style={{fontSize:11, color: B.textSoft, marginTop:4, lineHeight:1.4}}>{ev.desc}</div>
               </div>
             </div>
-          ))}
+          })}
+          {!contentLoading && liveEvents.length === 0 && <div className="event-meta" style={{padding:16}}>{contentError ? "Events are temporarily unavailable." : "No published events yet."}</div>}
         </div>
         <div className="spacer" />
       </div>
@@ -1191,9 +1242,9 @@ export default function App() {
       <div className="scroll">
         <div style={{padding:"24px 20px", display:"flex", flexDirection:"column", alignItems:"center", gap:8}}>
           <div style={{width:80, height:80, borderRadius:"50%", background:`linear-gradient(135deg, ${B.blueDeep}, ${B.blue})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:32, boxShadow:`0 6px 20px rgba(26,46,160,0.3)`}}>👤</div>
-          <div style={{fontFamily:"'Libre Baskerville', serif", fontSize:18, fontWeight:700, color:B.textDark}}>{currentUser?.user_metadata?.full_name || currentUser?.email?.split("@")[0] || "NIC Member"}</div>
+          <div style={{fontFamily:"'Libre Baskerville', serif", fontSize:18, fontWeight:700, color:B.textDark}}>{memberProfile?.full_name || currentUser?.user_metadata?.full_name || currentUser?.email?.split("@")[0] || "NIC Member"}</div>
           <div style={{fontSize:12, color:B.textSoft}}>{currentUser?.email || ""}</div>
-          <div style={{background:`rgba(245,197,0,0.15)`, border:`1px solid rgba(245,197,0,0.4)`, color:"#7A6000", fontSize:11, fontWeight:700, padding:"4px 14px", borderRadius:10, letterSpacing:1, textTransform:"uppercase"}}>✓ Verified Member</div>
+          <div style={{background:`rgba(245,197,0,0.15)`, border:`1px solid rgba(245,197,0,0.4)`, color:"#7A6000", fontSize:11, fontWeight:700, padding:"4px 14px", borderRadius:10, letterSpacing:1, textTransform:"uppercase"}}>{memberProfile?.role || "Member"}</div>
         </div>
         {[
           {icon:"📋", label:"My Membership Card"},
