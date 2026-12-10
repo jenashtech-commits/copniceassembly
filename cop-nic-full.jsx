@@ -745,6 +745,12 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0a0f3a; }
 .give-sub { font-size: 11px; color: rgba(10,21,96,0.65); }
 .give-arr { font-size: 20px; color: var(--blueDeep); }
 
+.media-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:0 20px 24px; }
+.media-card { background:#fff; border-radius:14px; overflow:hidden; border:1px solid rgba(26,46,160,0.08); box-shadow:0 3px 14px rgba(26,46,160,0.07); }
+.media-card img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:#e9edff; }
+.media-caption { padding:9px 10px; font-size:11px; line-height:1.4; color:var(--textDark); overflow-wrap:anywhere; }
+.media-empty { margin:0 20px 20px; padding:18px; border-radius:14px; background:#fff; color:var(--textSoft); font-size:12px; line-height:1.6; }
+
 /* BOTTOM NAV */
 .bottom-nav {
   height: 80px;
@@ -788,6 +794,7 @@ const NAV_ITEMS = [
   { id: "bible",  icon: "📖", label: "Bible" },
   { id: "sermon", icon: "🎙️", label: "Sermons" },
   { id: "events", icon: "📅", label: "Events" },
+  { id: "media", icon: "🖼️", label: "Media" },
   { id: "profile",icon: "👤", label: "Profile" },
 ];
 
@@ -805,6 +812,10 @@ export default function App() {
   const [memberProfile, setMemberProfile] = useState(null);
   const [liveEvents, setLiveEvents] = useState([]);
   const [liveSermons, setLiveSermons] = useState([]);
+  const [flyerFiles, setFlyerFiles] = useState([]);
+  const [galleryFiles, setGalleryFiles] = useState([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaError, setMediaError] = useState("");
   const [contentLoading, setContentLoading] = useState(false);
   const [contentError, setContentError] = useState("");
   const eventDate = (event) => {
@@ -834,6 +845,8 @@ export default function App() {
       setMemberProfile(null);
       setLiveEvents([]);
       setLiveSermons([]);
+      setFlyerFiles([]);
+      setGalleryFiles([]);
       return;
     }
     let active = true;
@@ -854,7 +867,26 @@ export default function App() {
       else setLiveSermons(sermonsResult.data || []);
       setContentLoading(false);
     };
+    const loadAssemblyMedia = async () => {
+      setMediaLoading(true);
+      setMediaError("");
+      const [flyersResult, galleryResult] = await Promise.all([
+        supabase.storage.from("flyers").list("", { limit: 200, sortBy: { column: "created_at", order: "desc" } }),
+        supabase.storage.from("flyers").list("gallery", { limit: 200, sortBy: { column: "created_at", order: "desc" } }),
+      ]);
+      if (!active) return;
+      if (flyersResult.error || galleryResult.error) setMediaError(flyersResult.error?.message || galleryResult.error?.message || "Media could not be loaded.");
+      const toMedia = (items, prefix = "") => (items || []).filter((item) => item && item.id && item.name && !item.name.startsWith("." )).map((item) => {
+        const path = prefix ? prefix + "/" + item.name : item.name;
+        const { data } = supabase.storage.from("flyers").getPublicUrl(path);
+        return { path, name: item.name, url: data.publicUrl };
+      });
+      setFlyerFiles(toMedia(flyersResult.data));
+      setGalleryFiles(toMedia(galleryResult.data, "gallery"));
+      setMediaLoading(false);
+    };
     loadAssemblyData();
+    loadAssemblyMedia();
     return () => { active = false; };
   }, [currentUser]);
 
@@ -1274,6 +1306,24 @@ export default function App() {
     </>
   );
 
+  /* ── MEDIA SCREEN ── */
+  const MediaScreen = () => {
+    const MediaSection = ({ title, files, emptyText }) => (
+      <>
+        <div className="section-row" style={{margin:"20px 20px 12px"}}><div className="section-title">{title}</div><div className="event-meta">{files.length} items</div></div>
+        {files.length ? <div className="media-grid">{files.map((file) => {
+          const label = file.name.replace(/^\\d+-/, "").replace(/\\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Assembly media";
+          return <a className="media-card" href={file.url} target="_blank" rel="noreferrer" key={file.path} style={{textDecoration:"none"}}><img src={file.url} alt={label} loading="lazy" /><div className="media-caption">{label}</div></a>;
+        })}</div> : <div className="media-empty">{emptyText}</div>}
+      </>
+    );
+    return <><Header><div className="header-title">🖼️ Assembly <em>Media</em></div><div className="event-meta" style={{color:"rgba(255,255,255,.7)",marginTop:5}}>Programme flyers and assembly photographs</div></Header><div className="scroll">
+      {mediaLoading && <div className="media-empty">Loading your existing Supabase media…</div>}
+      {mediaError && <div className="media-empty">The files are stored in Supabase, but the website could not list them. Storage listing permission may be missing. ({mediaError})</div>}
+      {!mediaLoading && <><MediaSection title="Programme Flyers" files={flyerFiles} emptyText="No flyer files were returned from the flyers bucket." /><MediaSection title="Photo Gallery" files={galleryFiles} emptyText="No gallery photographs were returned." /></>}
+      <div className="spacer" /></div></>;
+  };
+
   /* ── PROFILE SCREEN ── */
   const ProfileScreen = () => (
     <>
@@ -1341,6 +1391,7 @@ export default function App() {
         {mainTab === "bible"   && <BibleScreen />}
         {mainTab === "sermon"  && <SermonsScreen />}
         {mainTab === "events"  && <EventsScreen />}
+        {mainTab === "media"   && <MediaScreen />}
         {mainTab === "profile" && <ProfileScreen />}
 
         <div className="bottom-nav">
