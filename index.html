@@ -253,6 +253,15 @@ main{max-width:1240px;margin:0 auto;padding:0 22px}
 #bdayCanvas{width:100%;max-width:430px;border-radius:14px;box-shadow:var(--shadow-sm)}
 .photo-drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;transition:.2s;font-size:.9rem}
 .photo-drop:hover{border-color:var(--blue-2);background:var(--blue-soft)}
+.bday-crop-tools{display:none;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#f8fafc}
+.bday-crop-tools.show{display:block}
+.bday-crop-preview{width:168px;height:168px;border-radius:50%;overflow:hidden;margin:0 auto 12px;border:5px solid #d5b36d;background:#e8edf4;touch-action:none;cursor:grab}
+.bday-crop-preview:active{cursor:grabbing}
+#bCropPreview{display:block;width:100%;height:100%}
+.bday-crop-tools label{display:flex;justify-content:space-between;gap:10px;font-size:.82rem;font-weight:700;margin:10px 0 4px}
+.bday-crop-tools input[type=range]{width:100%;accent-color:#b38b45}
+.bday-crop-hint{font-size:.78rem;color:var(--muted);text-align:center;margin:4px 0 10px}
+
 
 /* CONTACT */
 .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px}
@@ -870,6 +879,15 @@ footer a:hover{color:var(--yellow-2)}
         <div class="field"><label>Celebrant photo (optional)</label>
           <div class="photo-drop" onclick="document.getElementById('bPhoto').click()" id="photoDrop">📷 Tap to upload a photo</div>
           <input type="file" id="bPhoto" accept="image/*" class="hidden" onchange="loadBdayPhoto(event)">
+          <div class="bday-crop-tools" id="bCropTools">
+            <div class="bday-crop-preview" id="bCropDrag" title="Drag photo to reposition">
+              <canvas id="bCropPreview" width="420" height="420"></canvas>
+            </div>
+            <p class="bday-crop-hint">Drag the photo to reposition it inside the circle.</p>
+            <label for="bCropZoom"><span>Zoom</span><span id="bCropZoomValue">1.0×</span></label>
+            <input type="range" id="bCropZoom" min="1" max="2.5" step="0.01" value="1" oninput="setBdayCropZoom(this.value)">
+            <button type="button" class="btn btn-outline btn-block" onclick="resetBdayCrop()" style="margin-top:10px">Reset crop</button>
+          </div>
         </div>
       </div>
       <div class="canvas-stage">
@@ -2404,12 +2422,58 @@ function renderTmplRow(){
     `<button class="${i===bTmpl?'sel':''}" title="${t.name}" onclick="selTmpl(${i})" style="background:linear-gradient(150deg,${t.bg[0]},${t.bg[t.bg.length-1]})"></button>`).join('');
 }
 function selTmpl(i){ bTmpl=i; renderTmplRow(); drawBday(); }
+let bCropZoom=1,bCropX=0,bCropY=0,bCropDragState=null;
+function getBdayCrop(){
+  if(!bPhotoImg||!bPhotoImg.naturalWidth)return null;
+  const iw=bPhotoImg.naturalWidth,ih=bPhotoImg.naturalHeight,side=Math.min(iw,ih)/bCropZoom;
+  const maxX=Math.max(0,(iw-side)/2),maxY=Math.max(0,(ih-side)/2);
+  const cx=iw/2+bCropX*maxX,cy=ih/2+bCropY*maxY;
+  return {sx:Math.max(0,Math.min(iw-side,cx-side/2)),sy:Math.max(0,Math.min(ih-side,cy-side/2)),sw:side,sh:side};
+}
+function drawBdayCropPreview(){
+  const canvas=document.getElementById('bCropPreview');if(!canvas||!bPhotoImg||!bPhotoImg.naturalWidth)return;
+  const ctx=canvas.getContext('2d'),crop=getBdayCrop(),size=canvas.width;
+  ctx.clearRect(0,0,size,size);ctx.save();ctx.beginPath();ctx.arc(size/2,size/2,size/2,0,Math.PI*2);ctx.clip();
+  ctx.drawImage(bPhotoImg,crop.sx,crop.sy,crop.sw,crop.sh,0,0,size,size);ctx.restore();
+  const zoom=document.getElementById('bCropZoomValue');if(zoom)zoom.textContent=bCropZoom.toFixed(1)+'×';
+}
 function loadBdayPhoto(e){
-  const file=e.target.files[0]; if(!file)return;
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  if(!file.type||!file.type.startsWith('image/')){toast('Please choose an image file','err');return;}
   const r=new FileReader();
-  r.onload=ev=>{ bPhotoImg=new Image(); bPhotoImg.onload=drawBday; bPhotoImg.src=ev.target.result; document.getElementById('photoDrop').textContent='✅ Photo added — tap to change'; };
+  r.onload=ev=>{
+    bPhotoImg=new Image();
+    bPhotoImg.onload=()=>{
+      bCropZoom=1;bCropX=0;bCropY=0;
+      document.getElementById('photoDrop').textContent='✅ Photo added — tap to change';
+      document.getElementById('bCropTools').classList.add('show');
+      document.getElementById('bCropZoom').value='1';
+      drawBdayCropPreview();drawBday();
+    };
+    bPhotoImg.onerror=()=>toast('Could not read that photo. Try another image.','err');
+    bPhotoImg.src=ev.target.result;
+  };
   r.readAsDataURL(file);
 }
+function setBdayCropZoom(value){bCropZoom=Math.max(1,Math.min(2.5,Number(value)||1));drawBdayCropPreview();drawBday();}
+function resetBdayCrop(){bCropZoom=1;bCropX=0;bCropY=0;document.getElementById('bCropZoom').value='1';drawBdayCropPreview();drawBday();}
+(function initBdayCropDrag(){
+  document.addEventListener('DOMContentLoaded',()=>{
+    const el=document.getElementById('bCropDrag');if(!el)return;
+    el.addEventListener('pointerdown',e=>{if(!bPhotoImg)return;el.setPointerCapture(e.pointerId);bCropDragState={x:e.clientX,y:e.clientY,cropX:bCropX,cropY:bCropY};});
+    el.addEventListener('pointermove',e=>{
+      if(!bCropDragState||!bPhotoImg)return;
+      const rect=el.getBoundingClientRect(),dx=(e.clientX-bCropDragState.x)/rect.width*2,dy=(e.clientY-bCropDragState.y)/rect.height*2;
+      const iw=bPhotoImg.naturalWidth,ih=bPhotoImg.naturalHeight,side=Math.min(iw,ih)/bCropZoom;
+      const rangeX=(iw-side)/Math.max(1,iw-side),rangeY=(ih-side)/Math.max(1,ih-side);
+      bCropX=Math.max(-1,Math.min(1,bCropDragState.cropX-dx*rangeX));
+      bCropY=Math.max(-1,Math.min(1,bCropDragState.cropY-dy*rangeY));
+      drawBdayCropPreview();drawBday();
+    });
+    const stop=()=>{bCropDragState=null;};
+    el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);
+  });
+})();
 function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function wrap(ctx,text,x,y,maxW,lh){const words=(text||'').split(' ');let line='',yy=y;for(const w of words){const tt=line+w+' ';if(ctx.measureText(tt).width>maxW&&line){ctx.fillText(line.trim(),x,yy);line=w+' ';yy+=lh;}else line=tt;}ctx.fillText(line.trim(),x,yy);return yy;}
 function goldFill(ctx,x0,y0,x1,y1){const g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'#fff6c2');g.addColorStop(.45,'#ffcf3f');g.addColorStop(1,'#d99a10');return g;}
@@ -2463,8 +2527,8 @@ function drawBday(){
   ctx.beginPath();ctx.arc(cx,cy,rad+6,0,Math.PI*2);ctx.fillStyle=p.ink;ctx.fill();
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.clip();
   if(bPhotoImg&&bPhotoImg.complete&&bPhotoImg.naturalWidth){
-    const iw=bPhotoImg.width,ih=bPhotoImg.height,scale=Math.max((rad*2)/iw,(rad*2)/ih),sw=iw*scale,sh=ih*scale;
-    ctx.drawImage(bPhotoImg,cx-sw/2,cy-sh/2,sw,sh);
+    const crop=getBdayCrop();
+    ctx.drawImage(bPhotoImg,crop.sx,crop.sy,crop.sw,crop.sh,cx-rad,cy-rad,rad*2,rad*2);
   }else{
     const pg=ctx.createLinearGradient(cx-rad,cy-rad,cx+rad,cy+rad);pg.addColorStop(0,p.panel);pg.addColorStop(1,p.bg);
     ctx.fillStyle=pg;ctx.fillRect(cx-rad,cy-rad,rad*2,rad*2);
