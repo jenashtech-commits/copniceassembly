@@ -1,102 +1,70 @@
-# NIC Assembly — Live Deployment Guide
+# NIC Assembly — Vercel deployment
 
-This package turns the app into a real church system:
-**Supabase** stores accounts, flyers, events & donations, and **Paystack** processes live
-Mobile Money + card giving. The Paystack secret key stays on a serverless function, never in the browser.
+This branch contains the standalone NIC Assembly website, retaining the existing royal-blue, gold and white visual design. It connects to the existing Supabase project and existing `flyers` Storage bucket. It does **not** create a replacement Supabase project or copy existing records.
 
-> The app runs in **DEMO MODE** until you paste your keys, so you can preview it any time.
-> A "DEMO MODE" badge shows bottom-left when keys are missing; it disappears once you go live.
+## Deploy safely
 
-```
-deploy/
-├─ index.html                      ← the app
-├─ netlify.toml                    ← Netlify config
-├─ supabase-schema.sql             ← database setup
-└─ netlify/functions/
-   └─ verify-payment.js            ← verifies Paystack & saves donations
-```
+1. Keep Vercel's production branch set to `main`.
+2. Push this branch to GitHub and open its Vercel Preview Deployment.
+3. Test the preview before merging this branch into `main`.
+4. Do not merge until the Supabase migration below has been applied and the preview checks pass.
 
----
+The Vercel project should use:
+- Framework preset: Vite
+- Install command: `npm install`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Root directory: `./`
 
-## STEP 1 — Create the database (Supabase)
+A `vercel.json` is included with these build settings. The `api/` directory contains Vercel Node.js functions.
 
-1. Go to **supabase.com** → create a free project (pick a region close to Ghana, e.g. EU/West).
-2. Open **SQL Editor** → paste all of `supabase-schema.sql` → **Run**.
-3. Open **Authentication → Providers → Email**. For instant logins, turn **"Confirm email" OFF**
-   (or leave it on — the app will then tell members to confirm by email first).
-4. Copy two values from **Project Settings → API**:
-   - **Project URL**  → `SUPABASE_URL`
-   - **anon public** key → `SUPABASE_ANON_KEY`
-   - **service_role** key → keep secret, used in Step 3 (never put this in index.html).
+## Existing Supabase project
 
-## STEP 2 — Create the payment account (Paystack)
+The browser app uses the existing NIC Assembly Supabase project URL and public/anon key already configured in `index.html`. Never put a Supabase service-role key or Paystack secret in browser code.
 
-1. Sign up at **paystack.com** (Ghana) and complete business verification to accept Mobile Money + cards.
-2. From **Settings → API Keys & Webhooks**, copy your **Public key** (`pk_...`) and **Secret key** (`sk_...`).
-   Use the `pk_test_/sk_test_` pair while testing, then switch to `pk_live_/sk_live_` when ready.
+Before using this branch, open the **existing** Supabase project → SQL Editor and run the migration file:
 
-## STEP 3 — Add your keys
+`supabase/migrations/003_vercel_app_compatibility.sql`
 
-**In `index.html`** find the `CONFIG` block near the top of the script and fill in the public values:
+This migration is additive. It adds the missing `officers`, `media`, and `public_donations` tables and the public/admin access policies needed by this site. It also allows public visitors to read published events, sermons, flyer categories and the public flyers bucket. It does not delete or replace existing profiles, events, sermons, giving records, flyer objects or categories.
 
-```js
-const CONFIG = {
-  SUPABASE_URL:        "https://YOURPROJECT.supabase.co",
-  SUPABASE_ANON_KEY:   "your-anon-public-key",
-  PAYSTACK_PUBLIC_KEY: "pk_live_xxxxxxxx",
-  VERIFY_URL:          "/.netlify/functions/verify-payment"
-};
-```
+The existing migrations `001_initial_schema.sql` and `002_persist_flyer_categories.sql` are included for reference; do not rerun them if they have already been applied.
 
-The three **secret** values go into Netlify (next step), NOT into index.html.
+## Vercel environment variables
 
-## STEP 4 — Deploy to Netlify
+In Vercel → Project → Settings → Environment Variables, add these **server-side** variables for Preview and Production:
 
-1. Put this `deploy/` folder in a GitHub repo (or drag the folder onto **app.netlify.com**).
-2. In Netlify → **Site settings → Environment variables**, add:
-   - `PAYSTACK_SECRET_KEY` = `sk_live_xxxx`
-   - `SUPABASE_URL` = `https://YOURPROJECT.supabase.co`
-   - `SUPABASE_SERVICE_ROLE_KEY` = your Supabase service_role secret
-3. Deploy. Netlify auto-detects `netlify.toml` and publishes the function at
-   `/.netlify/functions/verify-payment`.
+| Variable | Purpose |
+| --- | --- |
+| `SUPABASE_URL` | Existing Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Existing Supabase service-role key; secret, server only |
+| `PAYSTACK_SECRET_KEY` | Paystack secret key for server-side transaction verification |
+| `OPENAI_API_KEY` | Optional; enables the Assembly AI assistant |
+| `OPENAI_MODEL` | Optional; defaults to `gpt-4o-mini` |
 
-## STEP 5 — Make the church admin
+Do not add the service-role key or Paystack secret to any `VITE_*` variable. Do not commit them to GitHub. Redeploy the Preview after adding or changing environment variables.
 
-1. Open the live site → **Login → Create an account** using **copnicassembly@gmail.com**.
-2. In Supabase **SQL Editor**, run (already at the bottom of the schema file):
-   ```sql
-   update public.profiles set role = 'admin'
-   where id = (select id from auth.users where email = 'copnicassembly@gmail.com');
-   ```
-3. Log out and back in — the **Admin** tab and **Post Flyer / Add Event** buttons now appear.
+The Paystack public key remains in the browser configuration. For live giving, use the matching live secret key in Vercel. Use Paystack test keys only in a separate test configuration.
 
----
+## Connected features
 
-## Test it
-- Sign up a member → confirm it appears in Supabase **Table editor → profiles**.
-- As admin, **post a flyer** and **add an event** → they show for everyone and save to the DB.
-- Make a small gift with a **Paystack test card** (`4084 0840 8408 4081`, any future expiry, CVV `408`)
-  or test Mobile Money → it appears under **Admin → Recent Giving** (written by the verify function).
+- **Events:** existing `events` table; public visitors see published events.
+- **Flyers:** existing public `flyers` Storage bucket and `flyer_categories` table. Flyer titles are preserved in uploaded filenames.
+- **Gallery:** photos stored under the `gallery/` prefix in the existing `flyers` bucket; album IDs are retained in filenames.
+- **Sermons:** existing `sermons` table.
+- **Songs, articles and PDFs:** new `media` table; uploaded files use the existing bucket.
+- **Officers:** new `officers` table; photos use the existing bucket.
+- **Giving:** Paystack verification happens server-side; verified public gifts are recorded in `public_donations`.
+- **AI Assistant:** Vercel API route; requires `OPENAI_API_KEY`.
+- **Installable app:** web manifest and service worker included.
 
-## Notes
-- **Custom domain:** add it under Netlify → Domain settings (free HTTPS included).
-- **Deploying on Vercel instead?** Move `verify-payment.js` to `api/verify-payment.js`, change its export to
-  `export default function handler(req,res){...}`, set `VERIFY_URL` to `/api/verify-payment`, and add the same
-  three env vars in Vercel.
-- The birthday card maker, calendar, contact and WhatsApp button need no backend — they work immediately.
+## Admin access
 
----
+The app reads the signed-in user's role from the existing `profiles` table. An authorized administrator must already have `role = 'admin'`. Do not promote an account by email without confirming the account belongs to the Assembly administrator.
 
-## AI Faith Assistant (optional, paid per use)
+## Important verification notes
 
-The app has an **✨ Assistant** page (Bible Q&A, verse explanations, sermon notes, devotions).
-It works once you add an AI key — the key stays server-side in the `ai-assistant` function.
-
-1. Create an API key at **console.anthropic.com** (this is a paid service billed to your account).
-2. In Netlify → **Site settings → Environment variables**, add:
-   - `ANTHROPIC_API_KEY` = `sk-ant-...`
-   - `AI_MODEL` = (optional) e.g. `claude-3-5-haiku-latest`
-3. Redeploy the **whole folder** (so the `ai-assistant` function is included).
-
-Until the key is added, the Assistant politely says it isn't switched on yet.
-The **Verse of the Day** on the homepage needs no key — it works immediately and rotates daily.
+- The database migration must be applied before Preview testing of the features that use the new tables and policies.
+- The payment endpoint returns a configuration error until the required server-side environment variables are present.
+- The AI assistant remains switched off until `OPENAI_API_KEY` is configured.
+- Keep the current production `main` branch untouched until Preview validation is complete.
