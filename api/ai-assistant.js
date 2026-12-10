@@ -32,7 +32,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ message: 'A user message is required.' });
     }
 
-    const model = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
       {
