@@ -726,7 +726,10 @@ footer a:hover{color:var(--yellow-2)}
   <div class="section">
     <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px">
       <div><span class="kicker">📢 Media Hub</span><h2 class="sec-title">Posters & Programmes</h2><p class="sec-sub">Official flyers published by the NIC Assembly Media Team.</p></div>
-      <button class="btn btn-primary" id="addFlyerBtn" style="display:none" onclick="openFlyerModal()">＋ Post Flyer</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost" id="classifyFlyersBtn" style="display:none" onclick="classifyUnsortedFlyers()">Sort Unclassified</button>
+        <button class="btn btn-primary" id="addFlyerBtn" style="display:none" onclick="openFlyerModal()">＋ Post Flyer</button>
+      </div>
     </div>
     <div class="tabs" id="flyerTabs">
       <button class="active" data-t="all" onclick="filterFlyers('all',this)">All</button>
@@ -1157,6 +1160,7 @@ const J = (s,f)=>{ try{return JSON.parse(s)}catch(e){return f} };
 
 /* ---------- app state ---------- */
 let DB = { flyers:[], events:[], donations:[], gallery:[], media:[], officers:[] };
+let flyerCategories = new Map();
 let demoUsers = [];
 let session = null;          // {name,email,role}
 let calDate = new Date();
@@ -1241,13 +1245,14 @@ const Data = {
       if(eventsResult.error) console.error('Events could not be loaded:',eventsResult.error.message);
       DB.events=(eventsResult.data||[]).map(mapEvent);
       const categories=new Map((categoryResult.data||[]).map(x=>[x.path,x.category]));
+      flyerCategories=categories;
       const publicUrl=(path)=>sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
       const cleanTitle=(name)=>name.replace(/^\d{10,}-/,'').replace(/^a\d+-\d+-/,'').replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
       DB.flyers=(flyerFiles.data||[])
-        .filter(x=>x.name && x.id && !x.name.startsWith('.'))
-        .map(x=>{const category=categories.get(x.name)||'other';const type=category==='programme'?'programme':(category==='birthday'?'poster':'announcement');return {id:x.name,title:cleanTitle(x.name),type,cap:'',img:publicUrl(x.name),grad:'a',date:Date.parse(x.created_at||x.updated_at)||0};});
+        .filter(x=>x.name && x.id && !x.name.startsWith('.') && /\.(jpe?g|png|webp|gif)$/i.test(x.name))
+        .map(x=>{const category=categories.get(x.name)||classifyFlyerName(x.name);const type=category==='programme'?'programme':(category==='birthday'?'poster':'announcement');return {id:x.name,title:cleanTitle(x.name),type,cap:'',img:publicUrl(x.name),grad:'a',date:Date.parse(x.created_at||x.updated_at)||0};});
       DB.gallery=(galleryFiles.data||[])
-        .filter(x=>x.name && x.id && !x.name.startsWith('.'))
+        .filter(x=>x.name && x.id && !x.name.startsWith('.') && /\.(jpe?g|png|webp|gif)$/i.test(x.name))
         .map(x=>{const path='gallery/'+x.name;const album=(x.name.match(/^(a\d+)-/)||[])[1]||'legacy';return {id:path,title:cleanTitle(x.name),programme:'',album,img:publicUrl(path),date:Date.parse(x.created_at||x.updated_at)||0};});
       const [sermonsResult,mediaResult,officersResult]=await Promise.all([
         sb.from('sermons').select('*').eq('published',true).order('sermon_date',{ascending:false}),
@@ -1609,8 +1614,56 @@ function dayEvents(ds){ toast(DB.events.filter(e=>e.date===ds).map(e=>e.title).j
    ============================================================ */
 let flyerFilter='all', flyerImgData=null, flyerFile=null;
 const flyGrads={a:'linear-gradient(150deg,#11267e,#3f63ec)',b:'linear-gradient(150deg,#1d3fc4,#16308f)',c:'linear-gradient(150deg,#0e2270,#1d3fc4)'};
+function classifyFlyerName(name){
+  const text=String(name||'').toLowerCase().replace(/[_-]+/g,' ');
+  if(/birthday|bday|born day/.test(text)) return 'birthday';
+  if(/programme|program|service|meeting|prayer|convention|crusade|launch|conference|retreat|worship|evangelism|youth|women|men|children/.test(text)) return 'programme';
+  return 'other';
+}
+async function classifyUnsortedFlyers(){
+  if(!isAdmin()) return;
+  const pending=DB.flyers.filter(f=>!flyerCategories.has(String(f.id)));
+  if(!pending.length){toast('All current flyers are already sorted. New uploads will be classified separately.','ok');return;}
+  const button=document.getElementById('classifyFlyersBtn');
+  const original=button?button.textContent:'Sort Unclassified';
+  if(button){button.disabled=true;button.textContent='Loading OCR…';}
+  let worker=null;
+  try{
+    if(!window.Tesseract){
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src='https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js';
+        script.onload=resolve;script.onerror=()=>reject(new Error('Could not load the flyer text reader. Check your internet connection.'));
+        document.head.appendChild(script);
+      });
+    }
+    worker=await window.Tesseract.createWorker('eng');
+    const birthdayWords=/happy birthday|birthday|born day|birthday wishes|many happy returns|another year older|celebrat(?:e|ing|ion).{0,35}birth/i;
+    const programmeWords=/programme|program|church service|worship service|prayer meeting|all night|convention|crusade|conference|retreat|launch|fellowship|youth week|women.?s ministry|men.?s ministry|evangelism|bible study|thanksgiving/i;
+    const rows=[];
+    for(let i=0;i<pending.length;i++){
+      const flyer=pending[i];
+      if(button)button.textContent='Reading '+(i+1)+' of '+pending.length+'…';
+      let category=classifyFlyerName(flyer.title);
+      try{
+        const result=await worker.recognize(flyer.img);
+        const cardText=(result?.data?.text||'').replace(/\\s+/g,' ');
+        if(birthdayWords.test(cardText))category='birthday';
+        else if(programmeWords.test(cardText))category='programme';
+      }catch(e){console.warn('OCR skipped one flyer:',e);}
+      rows.push({path:String(flyer.id),category});
+    }
+    const saved=await sb.from('flyer_categories').upsert(rows,{onConflict:'path'});
+    if(saved.error)throw saved.error;
+    rows.forEach(x=>flyerCategories.set(x.path,x.category));
+    await Data.loadContent();renderFlyers();
+    toast('Flyers sorted and saved. Future visits will use the saved categories.','ok');
+  }catch(e){toast(e.message||'Could not sort flyers','err');}
+  finally{if(worker)await worker.terminate();if(button){button.disabled=false;button.textContent=original;}}
+}
 function renderFlyers(){
   const grid=document.getElementById('flyerGrid');
+  const classifyBtn=document.getElementById('classifyFlyersBtn');if(classifyBtn)classifyBtn.style.display=isAdmin()?'inline-flex':'none';
   let list=[...DB.flyers].sort((a,b)=>(b.date||0)-(a.date||0));
   if(flyerFilter!=='all') list=list.filter(f=>f.type===flyerFilter);
   grid.innerHTML=list.length?list.map(flyerCard).join(''):emptyState('📭','No flyers here yet','New flyers will appear once published.');
