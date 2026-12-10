@@ -750,6 +750,27 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0a0f3a; }
 .media-card img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:#e9edff; }
 .media-caption { padding:9px 10px; font-size:11px; line-height:1.4; color:var(--textDark); overflow-wrap:anywhere; }
 .media-empty { margin:0 20px 20px; padding:18px; border-radius:14px; background:#fff; color:var(--textSoft); font-size:12px; line-height:1.6; }
+.home-flyer-strip { display:flex; gap:12px; overflow-x:auto; padding:0 0 8px; scrollbar-width:none; }
+.home-flyer-strip::-webkit-scrollbar { display:none; }
+.home-flyer-card { flex:0 0 150px; overflow:hidden; border-radius:14px; background:#fff; border:1px solid rgba(26,46,160,.1); box-shadow:0 3px 14px rgba(26,46,160,.08); text-decoration:none; color:var(--textDark); }
+.home-flyer-card img { width:100%; height:190px; object-fit:cover; display:block; background:#e9edff; }
+.home-flyer-card span { display:block; padding:9px; font-size:10px; line-height:1.4; font-weight:600; }
+.album-list { display:flex; flex-direction:column; gap:12px; padding-bottom:8px; }
+.album-card { background:#fff; border:1px solid rgba(26,46,160,.09); border-radius:15px; overflow:hidden; box-shadow:0 3px 12px rgba(26,46,160,.06); }
+.album-card summary { list-style:none; display:flex; align-items:center; gap:12px; padding:10px; cursor:pointer; }
+.album-card summary::-webkit-details-marker { display:none; }
+.album-card summary img { width:76px; height:66px; object-fit:cover; border-radius:10px; }
+.album-card summary span { flex:1; display:flex; flex-direction:column; gap:4px; color:var(--textDark); font-size:12px; }
+.album-card summary small,.download-item small { color:var(--textSoft); font-size:10px; }
+.album-card summary b { color:var(--blue); font-size:18px; padding:0 8px; }
+.album-card .media-grid { padding:0 10px 12px; }
+.media-card video { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:#101735; }
+.audio-player { min-height:100px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:12px; }
+.audio-player span { font-size:28px; }
+.audio-player audio { width:100%; }
+.download-item { min-height:110px; padding:16px 12px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:8px; text-decoration:none; color:var(--textDark); overflow-wrap:anywhere; }
+.download-item span { font-size:25px; }
+.download-item strong { font-size:12px; }
 
 /* BOTTOM NAV */
 .bottom-nav {
@@ -814,6 +835,9 @@ export default function App() {
   const [liveSermons, setLiveSermons] = useState([]);
   const [flyerFiles, setFlyerFiles] = useState([]);
   const [galleryFiles, setGalleryFiles] = useState([]);
+  const [videoFiles, setVideoFiles] = useState([]);
+  const [audioFiles, setAudioFiles] = useState([]);
+  const [resourceFiles, setResourceFiles] = useState([]);
   const [mediaLoading, setMediaLoading] = useState(false);
   const [mediaError, setMediaError] = useState("");
   const [contentLoading, setContentLoading] = useState(false);
@@ -847,6 +871,9 @@ export default function App() {
       setLiveSermons([]);
       setFlyerFiles([]);
       setGalleryFiles([]);
+      setVideoFiles([]);
+      setAudioFiles([]);
+      setResourceFiles([]);
       return;
     }
     let active = true;
@@ -870,19 +897,26 @@ export default function App() {
     const loadAssemblyMedia = async () => {
       setMediaLoading(true);
       setMediaError("");
-      const [flyersResult, galleryResult] = await Promise.all([
-        supabase.storage.from("flyers").list("", { limit: 200, sortBy: { column: "created_at", order: "desc" } }),
-        supabase.storage.from("flyers").list("gallery", { limit: 200, sortBy: { column: "created_at", order: "desc" } }),
+      const bucket = supabase.storage.from("flyers");
+      const [flyersResult, galleryResult, videosResult, audioResult, resourcesResult] = await Promise.all([
+        bucket.list("", { limit: 200, sortBy: { column: "created_at", order: "desc" } }),
+        bucket.list("gallery", { limit: 500, sortBy: { column: "created_at", order: "desc" } }),
+        bucket.list("videos", { limit: 200, sortBy: { column: "created_at", order: "desc" } }),
+        bucket.list("audio", { limit: 200, sortBy: { column: "created_at", order: "desc" } }),
+        bucket.list("resources", { limit: 200, sortBy: { column: "created_at", order: "desc" } }),
       ]);
       if (!active) return;
       if (flyersResult.error || galleryResult.error) setMediaError(flyersResult.error?.message || galleryResult.error?.message || "Media could not be loaded.");
-      const toMedia = (items, prefix = "") => (items || []).filter((item) => item && item.id && item.name && !item.name.startsWith("." )).map((item) => {
+      const toMedia = (items, prefix = "") => (items || []).filter((item) => item && item.id && item.name && !item.name.startsWith(".")).map((item) => {
         const path = prefix ? prefix + "/" + item.name : item.name;
-        const { data } = supabase.storage.from("flyers").getPublicUrl(path);
-        return { path, name: item.name, url: data.publicUrl };
+        const { data } = bucket.getPublicUrl(path);
+        return { path, name: item.name, url: data.publicUrl, created_at: item.created_at || null };
       });
       setFlyerFiles(toMedia(flyersResult.data));
       setGalleryFiles(toMedia(galleryResult.data, "gallery"));
+      setVideoFiles(toMedia(videosResult.data, "videos"));
+      setAudioFiles(toMedia(audioResult.data, "audio"));
+      setResourceFiles(toMedia(resourcesResult.data, "resources"));
       setMediaLoading(false);
     };
     loadAssemblyData();
@@ -1109,6 +1143,26 @@ export default function App() {
           </div>
         </div>
 
+        {/* LATEST PROGRAMME FLYERS */}
+        <div className="section" style={{paddingTop:20}}>
+          <div className="section-row">
+            <div className="section-title">Latest Programme Flyers</div>
+            <div className="section-link" onClick={() => setMainTab("media")}>View all →</div>
+          </div>
+          {mediaLoading && <div className="media-empty">Loading programme flyers…</div>}
+          {!mediaLoading && flyerFiles.length > 0 && (
+            <div className="home-flyer-strip">
+              {flyerFiles.slice(0,4).map((file) => (
+                <a href={file.url} target="_blank" rel="noreferrer" className="home-flyer-card" key={file.path}>
+                  <img src={file.url} alt={file.name.replace(/\\.[^.]+$/, "").replace(/[_-]+/g," ")} loading="lazy" />
+                  <span>{file.name.replace(/^\\d+-/,"").replace(/\\.[^.]+$/,"").replace(/[_-]+/g," ")}</span>
+                </a>
+              ))}
+            </div>
+          )}
+          {!mediaLoading && flyerFiles.length === 0 && <div className="media-empty">New programme flyers will appear here when uploaded to the Flyers library.</div>}
+        </div>
+
         {/* EVENTS */}
         <div className="section" style={{paddingTop: 20}}>
           <div className="section-row">
@@ -1308,19 +1362,42 @@ export default function App() {
 
   /* ── MEDIA SCREEN ── */
   const MediaScreen = () => {
-    const MediaSection = ({ title, files, emptyText }) => (
-      <>
-        <div className="section-row" style={{margin:"20px 20px 12px"}}><div className="section-title">{title}</div><div className="event-meta">{files.length} items</div></div>
-        {files.length ? <div className="media-grid">{files.map((file) => {
-          const label = file.name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Assembly media";
-          return <a className="media-card" href={file.url} target="_blank" rel="noreferrer" key={file.path} style={{textDecoration:"none"}}><img src={file.url} alt={label} loading="lazy" /><div className="media-caption">{label}</div></a>;
-        })}</div> : <div className="media-empty">{emptyText}</div>}
-      </>
-    );
-    return <><Header><div className="header-title">🖼️ Assembly <em>Media</em></div><div className="event-meta" style={{color:"rgba(255,255,255,.7)",marginTop:5}}>Programme flyers and assembly photographs</div></Header><div className="scroll">
+    const labelFor = (file) => file.name.replace(/^\\d+-/, "").replace(/\\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Assembly media";
+    const PhotoAlbums = () => {
+      const groups = galleryFiles.reduce((acc, file) => {
+        const match = file.name.match(/^([a-z]?\\d+)-\\d+-/i);
+        const key = match ? match[1] : "Assembly photographs";
+        (acc[key] ||= []).push(file);
+        return acc;
+      }, {});
+      const albums = Object.entries(groups).sort((a,b) => (b[1][0]?.created_at || "").localeCompare(a[1][0]?.created_at || ""));
+      return <div className="section">
+        <div className="section-row"><div className="section-title">Photo Albums</div><div className="event-meta">{albums.length} albums</div></div>
+        {albums.length ? <div className="album-list">{albums.map(([key, files]) => (
+          <details className="album-card" key={key}>
+            <summary><img src={files[0].url} alt="" loading="lazy"/><span><strong>{key === "Assembly photographs" ? key : "Assembly Album"}</strong><small>{files.length} photographs</small></span><b>＋</b></summary>
+            <div className="media-grid">{files.map(file => <a className="media-card" href={file.url} target="_blank" rel="noreferrer" key={file.path}><img src={file.url} alt={labelFor(file)} loading="lazy"/><div className="media-caption">{labelFor(file)}</div></a>)}</div>
+          </details>
+        ))}</div> : <div className="media-empty">Photo albums will appear here when photographs are added to the gallery.</div>}
+      </div>;
+    };
+    const FileSection = ({title, files, emptyText, kind}) => <div className="section">
+      <div className="section-row"><div className="section-title">{title}</div><div className="event-meta">{files.length} items</div></div>
+      {files.length ? <div className="media-grid">{files.map(file => <div className="media-card" key={file.path}>
+        {kind === "video" ? <video src={file.url} controls preload="metadata"/> : kind === "audio" ? <div className="audio-player"><span>🎧</span><audio src={file.url} controls preload="metadata"/></div> : <a className="download-item" href={file.url} target="_blank" rel="noreferrer" download><span>📄</span><strong>{labelFor(file)}</strong><small>Open / download resource ↗</small></a>}
+        <div className="media-caption">{labelFor(file)}</div>
+      </div>)}</div> : <div className="media-empty">{emptyText}</div>}
+    </div>;
+    return <><Header><div className="header-title">🖼️ Assembly <em>Media</em></div><div className="event-meta" style={{color:"rgba(255,255,255,.7)",marginTop:5}}>Flyers, photo albums, videos, audio and downloads</div></Header><div className="scroll">
       {mediaLoading && <div className="media-empty">Loading your existing Supabase media…</div>}
-      {mediaError && <div className="media-empty">The files are stored in Supabase, but the website could not list them. Storage listing permission may be missing. ({mediaError})</div>}
-      {!mediaLoading && <><MediaSection title="Programme Flyers" files={flyerFiles} emptyText="No flyer files were returned from the flyers bucket." /><MediaSection title="Photo Gallery" files={galleryFiles} emptyText="No gallery photographs were returned." /></>}
+      {mediaError && <div className="media-empty">The existing media could not be listed. Storage listing permission may be missing. ({mediaError})</div>}
+      {!mediaLoading && <>
+        <FileSection title="Programme Flyers" files={flyerFiles} emptyText="Programme flyers will appear here when uploaded." kind="image"/>
+        <PhotoAlbums/>
+        <FileSection title="Videos" files={videoFiles} emptyText="No videos have been added yet. Add video files to the flyers/videos folder in Supabase Storage." kind="video"/>
+        <FileSection title="Audio Messages & Worship" files={audioFiles} emptyText="No audio files have been added yet. Add MP3 or audio files to the flyers/audio folder in Supabase Storage." kind="audio"/>
+        <FileSection title="Resources & Downloads" files={resourceFiles} emptyText="No resources have been added yet. Add PDF or document files to the flyers/resources folder in Supabase Storage." kind="resource"/>
+      </>}
       <div className="spacer" /></div></>;
   };
 
