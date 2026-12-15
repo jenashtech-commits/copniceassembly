@@ -263,6 +263,34 @@ main{max-width:1240px;margin:0 auto;padding:0 22px}
 .bday-crop-hint{font-size:.78rem;color:var(--muted);text-align:center;margin:4px 0 10px}
 
 
+
+/* MEMORIAL */
+.memorial-section{max-width:1120px}
+.memorial-notice{max-width:900px;margin:30px auto 44px;background:linear-gradient(145deg,#0a1020,#17243a 58%,#101827);border:1px solid #b89554;border-radius:22px;overflow:hidden;display:grid;grid-template-columns:.82fr 1.18fr;box-shadow:0 24px 65px rgba(4,10,24,.22);color:#fff}
+.memorial-photo-placeholder{min-height:560px;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#35435a,#111a2b 72%);font-size:6rem;color:#c9ad72}
+.memorial-copy{padding:54px 42px;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center}
+.memorial-overline{font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:#d9bd7e}
+.memorial-copy h1{font-family:Georgia,serif;font-weight:500;letter-spacing:.06em;line-height:1.16;font-size:clamp(2rem,4vw,3.4rem);margin:22px 0 14px;color:#fff8e9}
+.memorial-role{font-size:.9rem;color:#d6dbe4;line-height:1.6}
+.memorial-rule{height:1px;width:76%;background:linear-gradient(90deg,transparent,#c8a45d,transparent);margin:30px 0}
+.memorial-dates{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}
+.memorial-dates div:not(.memorial-cross){display:grid;gap:7px}
+.memorial-dates span{font-size:.65rem;text-transform:uppercase;letter-spacing:.18em;color:#c9ad72}
+.memorial-dates strong{font-family:Georgia,serif;font-size:1.05rem;font-weight:500;color:#fff}
+.memorial-cross{color:#c9ad72}
+.memorial-scripture{font-family:Georgia,serif;font-style:italic;color:#e8dfce;line-height:1.7;margin:34px 0 28px;max-width:420px}
+.memorial-scripture b{font-family:Arial,sans-serif;font-style:normal;font-size:.72rem;letter-spacing:.14em;color:#d6b875}
+.memorial-footer{font-size:.64rem;letter-spacing:.2em;color:#d9bd7e}
+.memorial-admin-tools{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px;margin-top:30px;box-shadow:var(--shadow-sm)}
+.memorial-admin-head h3{font-size:1.35rem;margin:8px 0}
+.memorial-admin-head p,.mem-help{color:var(--muted);font-size:.84rem;line-height:1.6}
+.memorial-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-top:22px}
+.memorial-wide{grid-column:1/-1}
+.memorial-actions{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.memorial-canvas-wrap{background:#f1f3f6;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+#memorialFuneralCanvas{display:block;width:100%;max-width:430px;margin:auto;border-radius:10px;box-shadow:var(--shadow-sm)}
+@media(max-width:760px){.memorial-notice{grid-template-columns:1fr}.memorial-photo-placeholder{min-height:360px}.memorial-copy{padding:38px 22px}.memorial-form-grid{grid-template-columns:1fr}.memorial-wide{grid-column:auto}}
+
 /* CONTACT */
 .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px}
 .contact-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow-sm)}
@@ -549,6 +577,7 @@ footer a:hover{color:var(--yellow-2)}
       <a onclick="go('gallery')" data-v="gallery">Gallery</a>
       <a onclick="go('media')" data-v="media">Media</a>
       <a onclick="go('assistant')" data-v="assistant">✨ Assistant</a>
+      <a onclick="go('memorial')" data-v="memorial">In Loving Memory</a>
       <a onclick="go('birthday')" data-v="birthday" id="birthdayLink" style="display:none">Birthday Card</a>
       <a onclick="go('contact')" data-v="contact">Contact</a>
       <a onclick="go('admin')" data-v="admin" id="adminLink" style="display:none">Admin <span class="admin-tag">staff</span></a>
@@ -903,6 +932,40 @@ footer a:hover{color:var(--yellow-2)}
   </div>
 </section>
 
+
+<!-- ============ MEMORIAL ============ -->
+<section class="view" id="view-memorial">
+ <div class="section memorial-section">
+  <span class="kicker">🕊️ In Loving Memory</span><h2 class="sec-title">Celebrating a Life of Faith</h2>
+  <p class="sec-sub">The Church of Pentecost · NIC Assembly remembers our departed Elder.</p>
+  <div class="memorial-notice">
+   <div class="memorial-photo-placeholder">🕊️</div>
+   <div class="memorial-copy">
+    <div class="memorial-overline">In Loving Memory Of</div><h1>ELDER JOHN<br>OBESE AFARI</h1>
+    <div class="memorial-role">An Elder of The Church of Pentecost · NIC Assembly</div><div class="memorial-rule"></div>
+    <div class="memorial-dates"><div><span>Born</span><strong>6 April 1964</strong></div><div class="memorial-cross">✦</div><div><span>Called Home</span><strong>28 July 2026</strong></div></div>
+    <p class="memorial-scripture">“I have fought the good fight, I have finished the race, I have kept the faith.”<br><b>2 Timothy 4:7</b></p>
+    <div class="memorial-footer">THE CHURCH OF PENTECOST · NIC ASSEMBLY</div>
+   </div>
+  </div>
+  <div class="memorial-admin-tools" id="memorialAdminTools" style="display:none">
+   <div class="memorial-admin-head"><span class="kicker">ADMINISTRATOR · MEMORIAL DESIGNER</span><h3>Prepare the Funeral Announcement</h3><p>Enter confirmed arrangements to generate a separate funeral-details flyer. Nothing is published automatically.</p></div>
+   <div class="memorial-form-grid">
+    <div class="field"><label>Funeral date</label><input id="memFuneralDate" placeholder="e.g. Saturday, 17 January 2027"></div>
+    <div class="field"><label>Time</label><input id="memFuneralTime" placeholder="e.g. 8:00 a.m."></div>
+    <div class="field"><label>Venue</label><input id="memFuneralVenue" placeholder="Church / funeral grounds and location"></div>
+    <div class="field"><label>Burial / interment details</label><input id="memBurial" placeholder="Optional details"></div>
+    <div class="field"><label>Thanksgiving service</label><input id="memThanksgiving" placeholder="Date, time and venue (optional)"></div>
+    <div class="field"><label>Contact / enquiries</label><input id="memContact" placeholder="Contact person and phone (optional)"></div>
+    <div class="field memorial-wide"><label>Tribute / announcement message</label><textarea id="memTribute" rows="3" placeholder="Optional family announcement or tribute"></textarea></div>
+    <div class="field memorial-wide"><label>Portrait for funeral flyer</label><input id="memPortrait" type="file" accept="image/*"><small class="mem-help">Choose the officer's photograph for the funeral-details design.</small></div>
+   </div>
+   <div class="memorial-actions"><button class="btn btn-primary" onclick="drawMemorialFuneral()">Preview Funeral Template</button><button class="btn btn-outline" onclick="downloadMemorialFuneral()">Download Funeral Flyer (HD)</button></div>
+   <div class="memorial-canvas-wrap"><canvas id="memorialFuneralCanvas" width="1080" height="1350"></canvas></div>
+   <p class="mem-help">The memorial notice above remains visible while the administrator prepares the separate funeral announcement.</p>
+  </div>
+ </div>
+</section>
 <!-- ============ PROFILE ============ -->
 <section class="view" id="view-profile">
   <div class="section profile-section">
@@ -1389,6 +1452,7 @@ const Data = {
 /* ---------- routing ---------- */
 function go(v){
   if(v==='birthday' && !isAdmin()){ toast('Birthday cards are for the media team only','err'); v='home'; }
+  if(v==='memorial' && !['home','contact','live','profile','memorial'].includes(v)) v='home';
   if(!['home','contact','live','profile'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
   document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
   const target=document.getElementById('view-'+v);
@@ -1404,6 +1468,7 @@ function go(v){
   if(v==='officers') renderOfficers();
   if(v==='assistant') aiWelcome();
   if(v==='profile') renderProfile();
+  if(v==='memorial'){const mt=document.getElementById('memorialAdminTools');if(mt)mt.style.display=isAdmin()?'block':'none';}
 }
 function renderProfile(){
   const card=document.getElementById('profileCard');
@@ -1594,6 +1659,7 @@ function renderAuth(){
   const _ob=document.getElementById('addOfficerBtn'); if(_ob)_ob.style.display=admin?'inline-flex':'none';
   const _fb=document.getElementById('footerBday'); if(_fb)_fb.style.display=admin?'block':'none';
   const _hb=document.getElementById('homeBdayCard'); if(_hb)_hb.style.display=admin?'':'none';
+  const _mem=document.getElementById('memorialAdminTools'); if(_mem)_mem.style.display=admin?'block':'none';
   if(session){
     const initials=session.name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
     area.innerHTML=`<span id="userChip"><span class="avatar">${initials}</span><button class="btn btn-ghost" onclick="logout()">Logout</button></span>`;
@@ -2669,6 +2735,32 @@ init();
 </script>
 <script>
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); }); }
+
+/* NIC Assembly memorial and funeral announcement template */
+let memorialPortraitImage=null;
+const memorialPortraitInput=document.getElementById('memPortrait');
+if(memorialPortraitInput)memorialPortraitInput.addEventListener('change',e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(!file.type.startsWith('image/')){toast('Choose an image file','err');return;}
+ const reader=new FileReader();reader.onload=ev=>{const im=new Image();im.onload=()=>{memorialPortraitImage=im;drawMemorialFuneral();toast('Portrait added to preview','ok');};im.src=ev.target.result;};reader.readAsDataURL(file);
+});
+function memVal(id){return(document.getElementById(id)?.value||'').trim();}
+function drawMemorialFuneral(){
+ const c=document.getElementById('memorialFuneralCanvas');if(!c)return;const x=c.getContext('2d'),W=c.width,H=c.height;
+ const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#080e1b');bg.addColorStop(.55,'#17243a');bg.addColorStop(1,'#0b1220');x.fillStyle=bg;x.fillRect(0,0,W,H);
+ x.strokeStyle='#c6a45e';x.lineWidth=5;x.strokeRect(34,34,W-68,H-68);x.strokeStyle='rgba(214,185,124,.45)';x.lineWidth=1.5;x.strokeRect(49,49,W-98,H-98);
+ x.textAlign='center';x.fillStyle='#d9bd7e';x.font='600 25px Arial';x.fillText('THE CHURCH OF PENTECOST',W/2,100);x.font='600 22px Arial';x.fillText('NIC ASSEMBLY',W/2,136);
+ x.fillStyle='#fff7e8';x.font='italic 43px Georgia';x.fillText('Celebrating a Life of Faith',W/2,205);
+ if(memorialPortraitImage){const im=memorialPortraitImage,bx=W/2-185,by=240,bw=370,bh=365,sc=Math.max(bw/im.width,bh/im.height),dw=im.width*sc,dh=im.height*sc;x.save();x.beginPath();x.rect(bx,by,bw,bh);x.clip();x.drawImage(im,bx+(bw-dw)/2,by+(bh-dh)/2,dw,dh);x.restore();x.strokeStyle='#c6a45e';x.lineWidth=5;x.strokeRect(bx,by,bw,bh);}else{x.fillStyle='#26354a';x.fillRect(W/2-185,240,370,365);x.fillStyle='#d9bd7e';x.font='90px Georgia';x.fillText('✝',W/2,445);}
+ x.fillStyle='#d9bd7e';x.font='600 23px Arial';x.fillText('FUNERAL ANNOUNCEMENT',W/2,665);x.fillStyle='#fff8e9';x.font='bold 48px Georgia';x.fillText('ELDER JOHN OBESE AFARI',W/2,730);x.fillStyle='#d9bd7e';x.font='23px Arial';x.fillText('AN ELDER OF NIC ASSEMBLY',W/2,775);x.fillStyle='#e8e0d2';x.font='22px Arial';x.fillText('Born: 6 April 1964  ✦  Called Home: 28 July 2026',W/2,830);
+ x.strokeStyle='#c6a45e';x.lineWidth=2;x.beginPath();x.moveTo(150,865);x.lineTo(W-150,865);x.stroke();
+ const rows=[['FUNERAL DATE','memFuneralDate'],['TIME','memFuneralTime'],['VENUE','memFuneralVenue'],['BURIAL / INTERMENT','memBurial'],['THANKSGIVING SERVICE','memThanksgiving'],['CONTACT / ENQUIRIES','memContact']].map(a=>[a[0],memVal(a[1])]).filter(a=>a[1]);let y=915;
+ rows.forEach(([label,value])=>{x.fillStyle='#d9bd7e';x.font='bold 17px Arial';x.fillText(label,W/2,y);y+=28;x.fillStyle='#fff8e9';x.font='23px Arial';x.fillText(value.length>68?value.slice(0,65)+'…':value,W/2,y);y+=42;});
+ const tribute=memVal('memTribute');if(tribute){x.fillStyle='#e6dece';x.font='italic 20px Georgia';const words=tribute.split(/\s+/);let line='',yy=Math.min(y+8,1190);words.forEach(word=>{const test=line?line+' '+word:word;if(x.measureText(test).width>760&&line){x.fillText(line,W/2,yy);yy+=27;line=word;}else line=test;});if(line)x.fillText(line,W/2,yy);}
+ x.fillStyle='#d9bd7e';x.font='italic 19px Georgia';x.fillText('“I have fought the good fight, I have finished the race, I have kept the faith.”',W/2,1270);x.font='bold 16px Arial';x.fillText('2 TIMOTHY 4:7',W/2,1300);
+}
+function downloadMemorialFuneral(){drawMemorialFuneral();const c=document.getElementById('memorialFuneralCanvas');if(!c)return;const a=document.createElement('a');a.download='Elder-John-Obese-Afari-Funeral-Announcement.png';a.href=c.toDataURL('image/png');a.click();}
+
 </script>
 </body>
 </html>
