@@ -2688,6 +2688,25 @@ function nicShareCanvas(title,subtitle,details,kind){
  x.fillStyle='#f2d891';x.font='bold 27px Arial';x.fillText('VISIT OUR WEBSITE',540,1195);x.fillStyle='#fff';x.font='bold 31px Arial';x.fillText('www.copnicassembly.org',540,1245);x.fillStyle='#e8d8b5';x.font='21px Arial';x.fillText('Worship. Fellowship. Win Souls.',540,1290);return c;
 }
 function nicCanvasFile(canvas,name){return new Promise(resolve=>canvas.toBlob(b=>resolve(b?new File([b],name,{type:'image/png'}):null),'image/png'));}
+async function nicAddWebsiteFooter(file){
+ if(!file)return file;
+ let image;
+ try{image=await createImageBitmap(file);}catch(err){console.warn('Could not prepare flyer footer',err);return file;}
+ const footerH=Math.max(88,Math.round(image.width*.105));
+ const c=document.createElement('canvas');c.width=image.width;c.height=image.height+footerH;
+ const x=c.getContext('2d');
+ x.drawImage(image,0,0,image.width,image.height);
+ const y=image.height;
+ const g=x.createLinearGradient(0,y,0,y+footerH);g.addColorStop(0,'#172b50');g.addColorStop(1,'#091426');
+ x.fillStyle=g;x.fillRect(0,y,image.width,footerH);
+ x.fillStyle='#e8c97e';x.fillRect(0,y,image.width,Math.max(3,Math.round(image.width*.003)));
+ x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffffff';
+ x.font='bold '+Math.max(20,Math.min(46,Math.round(image.width*.038)))+'px Arial';
+ x.fillText('www.copnicassembly.org',image.width/2,y+footerH*.56,image.width*.92);
+ image.close?.();
+ const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+ return blob?new File([blob],'NIC-Assembly-Flyer-with-Website.png',{type:'image/png'}):file;
+}
 async function nicShareFile(file,title,description){
  const text=(description||title||'NIC Assembly update')+'\n\nVisit NIC Assembly: '+NIC_PUBLIC_URL;
  if(navigator.share){
@@ -2702,6 +2721,7 @@ async function shareFlyer(encodedId){
  let file=null;
  if(f.img){try{const r=await fetch(f.img,{mode:'cors'});if(!r.ok)throw Error('Image unavailable');const blob=await r.blob();file=new File([blob],'NIC-Assembly-Flyer.'+((blob.type.split('/')[1]||'jpg').replace('jpeg','jpg')),{type:blob.type||'image/jpeg'});}catch(e){}}
  if(!file)file=await nicCanvasFile(nicShareCanvas(f.title,f.cap||'','',f.type||'Flyer'),'NIC-Assembly-Flyer.png');
+ file=await nicAddWebsiteFooter(file);
  await nicShareFile(file,f.title,(f.type||'Flyer')+': '+f.title+(f.cap?' — '+f.cap:''));
 }
 async function shareEvent(encodedId){
