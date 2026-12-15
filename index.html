@@ -2893,30 +2893,19 @@ function memDrawCrop(x,img,which,dx,dy,dw,dh){
  x.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);
 }
 function memPhotoShape(x,img,kind){
+ // Portrait is a free, uncropped image layer: preserve its full aspect ratio.
+ // The existing zoom and X/Y controls now resize and reposition the whole image.
  if(!img||!img.complete||!img.naturalWidth)return;
- x.save();x.beginPath();
- if(kind==='simple'){
-  x.moveTo(0,1024);x.lineTo(0,500);x.bezierCurveTo(50,470,130,445,185,410);
-  x.bezierCurveTo(170,370,155,330,155,285);x.bezierCurveTo(130,250,145,205,155,180);
-  x.bezierCurveTo(160,115,215,80,285,80);x.bezierCurveTo(365,80,415,130,415,215);
-  x.bezierCurveTo(435,250,425,285,410,310);x.bezierCurveTo(410,355,390,390,375,420);
-  x.bezierCurveTo(420,455,490,470,510,500);x.lineTo(510,600);x.lineTo(0,600);x.closePath();
- }else{
-  x.moveTo(435,0);x.lineTo(768,0);x.lineTo(768,560);x.lineTo(420,560);
-  x.bezierCurveTo(470,500,500,450,505,400);x.bezierCurveTo(465,365,445,315,445,260);
-  x.bezierCurveTo(420,220,430,160,440,125);x.bezierCurveTo(440,55,490,18,565,18);
-  x.bezierCurveTo(640,18,700,65,705,145);x.bezierCurveTo(725,200,710,245,700,275);
-  x.bezierCurveTo(700,350,675,405,650,435);x.lineTo(768,500);x.lineTo(768,560);x.closePath();
- }
- x.clip();
- const boxW=kind==='simple'?510:333,boxH=kind==='simple'?600:560;
  const crop=memCrop[kind]||{zoom:1,x:0,y:0};
- const scale=Math.max(boxW/img.naturalWidth,boxH/img.naturalHeight)*crop.zoom;
- const sw=Math.min(img.naturalWidth,boxW/scale),sh=Math.min(img.naturalHeight,boxH/scale);
- const maxX=Math.max(0,img.naturalWidth-sw),maxY=Math.max(0,img.naturalHeight-sh);
- const sx=maxX*(.5+crop.x*.5),sy=maxY*(.5+crop.y*.5);
- if(kind==='simple')memDrawCrop(x,img,'simple',0,0,510,600);
- else memDrawCrop(x,img,'funeral',435,0,333,560);
+ const area=kind==='simple'?{x:18,y:92,w:470,h:470}:{x:445,y:22,w:305,h:510};
+ const fit=Math.min(area.w/img.naturalWidth,area.h/img.naturalHeight);
+ const scale=fit*Math.max(.25,Math.min(2.5,crop.zoom||1));
+ const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+ const cx=area.x+area.w/2+(crop.x||0)*area.w*.42;
+ const cy=area.y+area.h/2+(crop.y||0)*area.h*.42;
+ x.save();
+ x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+ x.drawImage(img,cx-w/2,cy-h/2,w,h);
  x.restore();
 }
 function memWrapLines(x,text,x0,y0,width,lineHeight,maxLines,size,color){
