@@ -2745,6 +2745,7 @@ async function init(){
 init();
 
 </script>
+<script src="/memorial-background-removal.js"></script>
 <script>
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); }); }
 
@@ -2805,12 +2806,18 @@ function resetMemCrop(which){
 function memVal(id){return(document.getElementById(id)?.value||'').trim();}
 function loadMemPortrait(inputId,which){
  const input=document.getElementById(inputId);if(!input)return;
- input.addEventListener('change',e=>{
+ input.addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
   if(!f.type.startsWith('image/')){toast('Choose an image file','err');return;}
-  const rd=new FileReader();
-  rd.onload=ev=>{const im=new Image();im.onload=()=>{if(which==='simple'){memorialSimplePortrait=im;drawMemorialSimple();}else{memorialFuneralPortrait=im;drawMemorialFuneral();}toast('Portrait loaded for this design','ok');};im.onerror=()=>toast('Could not read portrait','err');im.src=ev.target.result;};
-  rd.readAsDataURL(f);
+  if(f.size>20*1024*1024){toast('Choose an image under 20MB','err');input.value='';return;}
+  try{
+   toast('Removing portrait background… please wait','info');
+   const blob=await window.nicRemoveMemorialBackground(f);
+   const url=URL.createObjectURL(blob),im=new Image();
+   im.onload=()=>{if(which==='simple'){if(memorialSimplePortrait?.src?.startsWith('blob:'))URL.revokeObjectURL(memorialSimplePortrait.src);memorialSimplePortrait=im;drawMemorialSimple();}else{if(memorialFuneralPortrait?.src?.startsWith('blob:'))URL.revokeObjectURL(memorialFuneralPortrait.src);memorialFuneralPortrait=im;drawMemorialFuneral();}toast('Background removed. Adjust portrait size and position as needed.','ok');};
+   im.onerror=()=>{URL.revokeObjectURL(url);toast('Could not load the processed portrait','err');};
+   im.src=url;
+  }catch(err){console.error('Memorial background removal failed',err);toast('Background removal failed. Try a clear portrait with the person separated from the background.','err');}
  });
 }
 loadMemPortrait('memSimplePortrait','simple');
