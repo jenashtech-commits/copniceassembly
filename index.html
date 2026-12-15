@@ -938,7 +938,7 @@ footer a:hover{color:var(--yellow-2)}
      </div>
      <canvas id="memorialSimpleCanvas" width="1080" height="1350"></canvas>
      <button class="btn btn-primary" onclick="drawMemorialSimple()">Preview Simple Design</button>
-     <button class="btn btn-outline" onclick="downloadMemorialSimple()">Download Simple Flyer · HD</button>
+     <button class="btn btn-outline" onclick="downloadMemorialSimple()">Download Simple Flyer · HD</button><button class="btn btn-primary" onclick="shareMemorial('simple')">↗ Share picture + website link</button>
     </div>
     <div class="memorial-design-card">
      <div class="memorial-design-heading"><span>DESIGN 02 · INDEPENDENT EDITOR</span><h3>Full Funeral Arrangements</h3><p>Separate portrait, biography, family information and funeral programme details.</p></div>
@@ -960,7 +960,7 @@ footer a:hover{color:var(--yellow-2)}
      </div>
      <canvas id="memorialFuneralCanvas" width="1080" height="1350"></canvas>
      <button class="btn btn-primary" onclick="drawMemorialFuneral()">Preview Funeral Design</button>
-     <button class="btn btn-outline" onclick="downloadMemorialFuneral()">Download Funeral Flyer · HD</button>
+     <button class="btn btn-outline" onclick="downloadMemorialFuneral()">Download Funeral Flyer · HD</button><button class="btn btn-primary" onclick="shareMemorial('funeral')">↗ Share picture + website link</button>
     </div>
    </div>
    <p class="mem-help">Each design has its own editing fields and portrait upload. Changes made in one design will not change the other.</p>
@@ -2854,6 +2854,13 @@ function drawMemorialFuneral(){
 function memDownload(id,name,draw){draw();const c=document.getElementById(id);if(!c)return;const a=document.createElement('a');a.download=name;a.href=c.toDataURL('image/png');a.click();}
 function downloadMemorialSimple(){memDownload('memorialSimpleCanvas','NIC-Passing-Announcement.png',drawMemorialSimple);}
 function downloadMemorialFuneral(){memDownload('memorialFuneralCanvas','NIC-Funeral-Arrangements.png',drawMemorialFuneral);}
+async function shareMemorial(which){
+ const simple=which==='simple',draw=simple?drawMemorialSimple:drawMemorialFuneral;
+ draw();const canvas=document.getElementById(simple?'memorialSimpleCanvas':'memorialFuneralCanvas');
+ const file=await nicCanvasFile(canvas,simple?'NIC-Passing-Announcement.png':'NIC-Funeral-Arrangements.png');
+ const name=simple?memVal('memSimpleName'):memVal('memFuneralName');
+ await nicShareFile(file,name||'NIC Assembly Memorial', (simple?'Passing announcement: ':'Funeral arrangements: ')+(name||'NIC Assembly memorial'));
+}
 document.addEventListener('DOMContentLoaded',()=>{drawMemorialSimple();drawMemorialFuneral();});
 
 </script>
