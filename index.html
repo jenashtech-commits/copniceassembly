@@ -521,6 +521,12 @@ footer a:hover{color:var(--yellow-2)}
   .app-bottom-nav button{font-size:.66rem}
 }
 </style>
+<style id="memorial-crop-style">
+.mem-crop-controls{display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:12px;align-items:center;padding:12px;background:#f7f8fc;border:1px solid #e3e7f5;border-radius:12px}
+.mem-crop-controls label{display:flex;flex-direction:column;gap:6px;font-size:.78rem;font-weight:700;color:#34416f}
+.mem-crop-controls input[type=range]{width:100%;accent-color:#1d3fc4}
+@media(max-width:650px){.mem-crop-controls{grid-template-columns:1fr 1fr}.mem-crop-controls button{grid-column:1/-1}}
+</style>
 </head>
 <body>
 
@@ -931,6 +937,7 @@ footer a:hover{color:var(--yellow-2)}
      <div class="memorial-design-heading"><span>DESIGN 01 · INDEPENDENT EDITOR</span><h3>Passing Announcement</h3><p>Only portrait, name, date of passing and age. No date of birth.</p></div>
      <div class="memorial-form-grid">
       <div class="field memorial-wide"><label>Portrait photograph — Design 01</label><input id="memSimplePortrait" type="file" accept="image/*"></div>
+      <div class="field memorial-wide"><label>Adjust portrait crop — Design 01</label><div class="mem-crop-controls"><label>Zoom <input id="memSimpleZoom" type="range" min="1" max="2.5" step=".05" value="1" oninput="updateMemCrop('simple')"></label><label>Horizontal <input id="memSimpleX" type="range" min="-100" max="100" value="0" oninput="updateMemCrop('simple')"></label><label>Vertical <input id="memSimpleY" type="range" min="-100" max="100" value="0" oninput="updateMemCrop('simple')"></label><button type="button" class="btn btn-outline" onclick="resetMemCrop('simple')">Reset crop</button></div></div>
       <div class="field memorial-wide"><label>Memorial heading</label><input id="memSimpleHeading" value="In Loving Memory" placeholder="e.g. Called to Glory"></div>
       <div class="field memorial-wide"><label>Name of deceased</label><input id="memSimpleName" value="Elder John Obese Afari"></div>
       <div class="field"><label>Date of passing</label><input id="memSimplePassing" value="28 July 2026"></div>
@@ -944,6 +951,7 @@ footer a:hover{color:var(--yellow-2)}
      <div class="memorial-design-heading"><span>DESIGN 02 · INDEPENDENT EDITOR</span><h3>Full Funeral Arrangements</h3><p>Separate portrait, biography, family information and funeral programme details.</p></div>
      <div class="memorial-form-grid">
       <div class="field memorial-wide"><label>Portrait photograph — Design 02</label><input id="memFuneralPortrait" type="file" accept="image/*"></div>
+      <div class="field memorial-wide"><label>Adjust portrait crop — Design 02</label><div class="mem-crop-controls"><label>Zoom <input id="memFuneralZoom" type="range" min="1" max="2.5" step=".05" value="1" oninput="updateMemCrop('funeral')"></label><label>Horizontal <input id="memFuneralX" type="range" min="-100" max="100" value="0" oninput="updateMemCrop('funeral')"></label><label>Vertical <input id="memFuneralY" type="range" min="-100" max="100" value="0" oninput="updateMemCrop('funeral')"></label><button type="button" class="btn btn-outline" onclick="resetMemCrop('funeral')">Reset crop</button></div></div>
       <div class="field memorial-wide"><label>Memorial heading</label><input id="memFuneralHeading" value="Called to Glory"></div>
       <div class="field memorial-wide"><label>Name of deceased</label><input id="memFuneralName" value="Elder John Obese Afari"></div>
       <div class="field"><label>Date of birth</label><input id="memFuneralBirth" value="6 April 1964"></div>
@@ -2783,6 +2791,17 @@ async function shareEvent(encodedId){
 
 /* NIC Assembly memorial flyer studio — two fully independent editors */
 let memorialSimplePortrait=null, memorialFuneralPortrait=null;
+const memCrop={simple:{zoom:1,x:0,y:0},funeral:{zoom:1,x:0,y:0}};
+function updateMemCrop(which){
+ const p=which==='simple'?'memSimple':'memFuneral';
+ memCrop[which]={zoom:Number(document.getElementById(p+'Zoom').value),x:Number(document.getElementById(p+'X').value)/100,y:Number(document.getElementById(p+'Y').value)/100};
+ which==='simple'?drawMemorialSimple():drawMemorialFuneral();
+}
+function resetMemCrop(which){
+ const p=which==='simple'?'memSimple':'memFuneral';
+ ['Zoom','X','Y'].forEach((k,i)=>document.getElementById(p+k).value=[1,0,0][i]);
+ updateMemCrop(which);
+}
 function memVal(id){return(document.getElementById(id)?.value||'').trim();}
 function loadMemPortrait(inputId,which){
  const input=document.getElementById(inputId);if(!input)return;
@@ -2882,10 +2901,14 @@ function memPhotoShape(x,img,kind){
   x.bezierCurveTo(700,350,675,405,650,435);x.lineTo(768,500);x.lineTo(768,560);x.closePath();
  }
  x.clip();
- const scale=Math.max(510/img.naturalWidth,600/img.naturalHeight);
- const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
- if(kind==='simple')x.drawImage(img,(510-w)/2,(600-h)/2,w,h);
- else x.drawImage(img,435+(333-w)/2,(560-h)/2,w,h);
+ const boxW=kind==='simple'?510:333,boxH=kind==='simple'?600:560;
+ const crop=memCrop[kind]||{zoom:1,x:0,y:0};
+ const scale=Math.max(boxW/img.naturalWidth,boxH/img.naturalHeight)*crop.zoom;
+ const sw=Math.min(img.naturalWidth,boxW/scale),sh=Math.min(img.naturalHeight,boxH/scale);
+ const maxX=Math.max(0,img.naturalWidth-sw),maxY=Math.max(0,img.naturalHeight-sh);
+ const sx=maxX*(.5+crop.x*.5),sy=maxY*(.5+crop.y*.5);
+ if(kind==='simple')x.drawImage(img,sx,sy,sw,sh,0,0,510,600);
+ else x.drawImage(img,sx,sy,sw,sh,435,0,333,560);
  x.restore();
 }
 function memWrapLines(x,text,x0,y0,width,lineHeight,maxLines,size,color){
@@ -2910,8 +2933,8 @@ function drawMemorialFuneral(){
  const x=memCanvasBase(c,memTemplate2);if(!memTemplate2)return;
  memPhotoShape(x,memorialFuneralPortrait,'funeral');
  // Cover the fixed sample age badge and write the deceased's actual age.
- x.save();x.beginPath();x.arc(385,395,46,0,Math.PI*2);x.fillStyle='#57230f';x.fill();x.strokeStyle='#f7d887';x.lineWidth=3;x.stroke();x.restore();
- memText(x,memVal('memFuneralAge')||'Age',385,395,72,17,'#fff0c8','700');
+ x.save();x.beginPath();x.arc(385,395,49,0,Math.PI*2);x.fillStyle='#57230f';x.fill();x.strokeStyle='#f7d887';x.lineWidth=3;x.stroke();x.restore();
+ memText(x,memVal('memFuneralAge')||'Age',385,395,86,21,'#fff0c8','700');
  memText(x,memVal('memFuneralName')||'Name of Deceased',175,395,255,21,'#57230f','700');
  const dates=[memVal('memFuneralBirth'),memVal('memFuneralPassing')].filter(Boolean).join('  |  ');
  memText(x,dates,215,480,345,13,'#5b2a0b','700');
