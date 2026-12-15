@@ -508,6 +508,12 @@ footer a:hover{color:var(--yellow-2)}
   body.app-loaded .app-bottom-nav{padding-left:8px;padding-right:8px}
   .app-bottom-nav button{font-size:.66rem}
 }
+
+/* Visitor feedback */
+.review-hero{max-width:820px;margin:0 auto 28px;text-align:center}.review-form{max-width:820px;margin:0 auto;background:var(--card,#fff);border:1px solid var(--line,rgba(0,0,0,.1));border-radius:22px;padding:24px;box-shadow:0 12px 36px rgba(0,0,0,.06)}
+.review-form label{display:block;font-weight:700;margin:14px 0 7px}.review-form input,.review-form textarea,.review-form select{width:100%;padding:13px 14px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--bg,#fff);color:var(--text,inherit);font:inherit}.review-form textarea{min-height:115px;resize:vertical}
+.review-audio-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}.review-audio-tools button{border:0;border-radius:12px;padding:11px 15px;font-weight:700;cursor:pointer}.review-record{background:#fee2e2;color:#991b1b}.review-stop{background:#e5e7eb;color:#111827}.review-note{font-size:.84rem;color:var(--muted);margin-top:8px}.review-list{max-width:1000px;margin:38px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.review-card{background:var(--card,#fff);border:1px solid var(--line,rgba(0,0,0,.1));border-radius:18px;padding:20px}.review-stars{color:#d69e28;letter-spacing:2px;font-size:1.05rem}.review-card p{line-height:1.65;white-space:pre-wrap}.review-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.review-admin-actions button{border:0;border-radius:9px;padding:9px 12px;cursor:pointer;font-weight:700}.review-approve{background:#dcfce7;color:#166534}.review-reject{background:#fee2e2;color:#991b1b}.review-pending{color:#9a6700;font-size:.8rem;font-weight:700}.review-honeypot{position:absolute;left:-10000px;opacity:0}
+
 </style>
 
 </head>
@@ -554,6 +560,7 @@ footer a:hover{color:var(--yellow-2)}
       <a onclick="go('assistant')" data-v="assistant">✨ Assistant</a>
       <a onclick="go('birthday')" data-v="birthday" id="birthdayLink" style="display:none">Birthday Card</a>
       <a onclick="go('contact')" data-v="contact">Contact</a>
+      <a onclick="go('reviews')" data-v="reviews">Visitor Reviews</a>
       <a onclick="go('admin')" data-v="admin" id="adminLink" style="display:none">Admin <span class="admin-tag">staff</span></a>
     </nav>
     <span id="authArea" class="auth-area"></span>
@@ -944,6 +951,48 @@ footer a:hover{color:var(--yellow-2)}
       </div>
     </div>
   </div>
+
+</section>
+
+<!-- ============ VISITOR REVIEWS ============ -->
+<section class="view" id="view-reviews">
+  <div class="section">
+    <div class="review-hero">
+      <span class="kicker">💬 Your Voice Matters</span>
+      <h2 class="sec-title">Visitor Feedback & Reviews</h2>
+      <p class="sec-sub">Have you visited NIC Assembly or used our website? Share your experience. You do not need to create an account.</p>
+    </div>
+    <div class="review-form">
+      <h3>Share your experience</h3>
+      <form id="visitorReviewForm" onsubmit="submitVisitorReview(event)">
+        <label for="visitorReviewName">Your name *</label>
+        <input id="visitorReviewName" maxlength="80" required autocomplete="name" placeholder="Enter your name">
+        <label for="visitorReviewEmail">Email (optional)</label>
+        <input id="visitorReviewEmail" maxlength="254" type="email" autocomplete="email" placeholder="Your email address">
+        <label for="visitorReviewRating">Your rating *</label>
+        <select id="visitorReviewRating" required>
+          <option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Very good</option><option value="3">★★★☆☆ — Good</option><option value="2">★★☆☆☆ — Fair</option><option value="1">★☆☆☆☆ — Needs improvement</option>
+        </select>
+        <label for="visitorReviewComment">Written review</label>
+        <textarea id="visitorReviewComment" maxlength="2000" placeholder="Tell us about your experience (optional if you submit a voice note)"></textarea>
+        <div class="review-honeypot" aria-hidden="true"><label for="visitorReviewWebsite">Website</label><input id="visitorReviewWebsite" tabindex="-1" autocomplete="off"></div>
+        <label>Voice note (optional, up to 2 minutes)</label>
+        <div class="review-audio-tools">
+          <button class="review-record" id="reviewRecordBtn" type="button" onclick="startReviewRecording()">● Record voice note</button>
+          <button class="review-stop" id="reviewStopBtn" type="button" onclick="stopReviewRecording()" disabled>■ Stop</button>
+          <span id="reviewRecordStatus" class="review-note">You can preview your recording before submitting.</span>
+        </div>
+        <audio id="reviewAudioPreview" controls style="display:none;width:100%;margin-top:12px"></audio>
+        <p class="review-note">Your feedback is reviewed by the Assembly team before it appears publicly. Voice notes are limited to 2 MB.</p>
+        <button class="btn btn-primary" id="submitReviewBtn" type="submit" style="margin-top:18px;width:100%">Submit Feedback</button>
+      </form>
+      <p id="reviewSubmitMessage" class="review-note" role="status" aria-live="polite"></p>
+    </div>
+    <div style="max-width:1000px;margin:40px auto 0">
+      <h3 style="text-align:center">What visitors are saying</h3>
+      <div id="publicVisitorReviews" class="review-list"><p class="review-note">Loading approved reviews…</p></div>
+    </div>
+  </div>
 </section>
 
 <!-- ============ ADMIN ============ -->
@@ -964,6 +1013,11 @@ footer a:hover{color:var(--yellow-2)}
     </div>
     <h3 style="margin-top:36px;margin-bottom:14px">Recent Giving</h3>
     <div id="adminDonations"></div>
+    <div style="margin-top:40px">
+      <h3 style="margin-bottom:6px">Visitor Reviews & Voice Notes</h3>
+      <p class="sec-sub">Review visitor submissions and approve only the feedback you want displayed publicly.</p>
+      <div id="adminVisitorReviews"><p class="review-note">Loading submissions…</p></div>
+    </div>
   </div>
 </section>
 </main>
@@ -1393,7 +1447,7 @@ const Data = {
 /* ---------- routing ---------- */
 function go(v){
   if(v==='birthday' && !isAdmin()){ toast('Birthday cards are for the media team only','err'); v='home'; }
-  if(!['home','contact','live','profile'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
+  if(!['home','contact','live','profile','reviews'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
   document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
   const target=document.getElementById('view-'+v);
   if(!target){ toast('This section is not available yet','err'); return; }
@@ -1408,6 +1462,7 @@ function go(v){
   if(v==='officers') renderOfficers();
   if(v==='assistant') aiWelcome();
   if(v==='profile') renderProfile();
+  if(v==='reviews') loadPublicVisitorReviews();
 }
 function renderProfile(){
   const card=document.getElementById('profileCard');
@@ -1606,6 +1661,110 @@ function renderAuth(){
   }
 }
 function isAdmin(){ return session&&session.role==='admin'; }
+
+/* ============================================================
+   VISITOR FEEDBACK — anonymous submissions, moderated publishing
+   ============================================================ */
+const REVIEW_BUCKET='visitor-review-audio';
+let reviewRecorder=null, reviewRecordChunks=[], reviewVoiceBlob=null, reviewRecordTimer=null, reviewRecordStarted=0;
+function reviewEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function reviewAudioMime(){
+  if(!window.MediaRecorder)return '';
+  return ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+}
+async function startReviewRecording(){
+  try{
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Voice recording is not supported by this browser. Please write a review instead.');
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=reviewAudioMime();
+    reviewRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+    reviewRecordChunks=[];reviewVoiceBlob=null;
+    reviewRecorder.ondataavailable=e=>{if(e.data&&e.data.size)reviewRecordChunks.push(e.data);};
+    reviewRecorder.onstop=()=>{
+      const type=reviewRecorder.mimeType||mime||'audio/webm';
+      reviewVoiceBlob=new Blob(reviewRecordChunks,{type});
+      stream.getTracks().forEach(t=>t.stop());
+      const preview=document.getElementById('reviewAudioPreview');
+      if(preview._objectUrl)URL.revokeObjectURL(preview._objectUrl);
+      preview._objectUrl=URL.createObjectURL(reviewVoiceBlob);preview.src=preview._objectUrl;preview.style.display='block';
+      document.getElementById('reviewRecordStatus').textContent='Recording ready. Listen before submitting ('+(reviewVoiceBlob.size/1024).toFixed(0)+' KB).';
+      document.getElementById('reviewRecordBtn').disabled=false;document.getElementById('reviewStopBtn').disabled=true;
+      if(reviewVoiceBlob.size>2*1024*1024){reviewVoiceBlob=null;document.getElementById('reviewRecordStatus').textContent='Recording exceeds 2 MB. Please record a shorter note.';preview.style.display='none';}
+    };
+    reviewRecorder.start();reviewRecordStarted=Date.now();
+    document.getElementById('reviewRecordBtn').disabled=true;document.getElementById('reviewStopBtn').disabled=false;
+    document.getElementById('reviewRecordStatus').textContent='Recording… maximum 2 minutes.';
+    reviewRecordTimer=setTimeout(()=>stopReviewRecording(),120000);
+  }catch(e){document.getElementById('reviewRecordStatus').textContent=e.message||'Could not start recording.';}
+}
+function stopReviewRecording(){
+  if(reviewRecordTimer){clearTimeout(reviewRecordTimer);reviewRecordTimer=null;}
+  if(reviewRecorder&&reviewRecorder.state!=='inactive'){reviewRecorder.stop();}
+}
+async function loadPublicVisitorReviews(){
+  const box=document.getElementById('publicVisitorReviews');if(!box||!LIVE)return;
+  box.innerHTML='<p class="review-note">Loading approved reviews…</p>';
+  const {data,error}=await sb.from('visitor_reviews').select('id,visitor_name,rating,comment,voice_path,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(30);
+  if(error){box.innerHTML='<p class="review-note">Reviews are temporarily unavailable.</p>';return;}
+  if(!data?.length){box.innerHTML='<p class="review-note">No published reviews yet. Be the first to share your experience.</p>';return;}
+  box.innerHTML=await Promise.all(data.map(async r=>{
+    let audio='';
+    if(r.voice_path){const {data:u}=await sb.storage.from(REVIEW_BUCKET).createSignedUrl(r.voice_path,3600);if(u?.signedUrl)audio='<audio controls preload="none" style="width:100%;margin-top:10px" src="'+reviewEsc(u.signedUrl)+'"></audio>';}
+    return '<article class="review-card"><div class="review-stars" aria-label="'+r.rating+' out of 5 stars">'+('★'.repeat(r.rating))+('☆'.repeat(5-r.rating))+'</div><b>'+reviewEsc(r.visitor_name)+'</b><p>'+(reviewEsc(r.comment||''))+'</p>'+audio+'<div class="review-note">'+new Date(r.created_at).toLocaleDateString()+'</div></article>';
+  })).then(items=>items.join(''));
+}
+async function submitVisitorReview(event){
+  event.preventDefault();
+  const msg=document.getElementById('reviewSubmitMessage'),btn=document.getElementById('submitReviewBtn');
+  if(!LIVE){msg.textContent='Feedback submission is temporarily unavailable. Please try again later.';return;}
+  if(document.getElementById('visitorReviewWebsite').value.trim())return;
+  const name=document.getElementById('visitorReviewName').value.trim(),email=document.getElementById('visitorReviewEmail').value.trim(),comment=document.getElementById('visitorReviewComment').value.trim(),rating=Number(document.getElementById('visitorReviewRating').value);
+  if(name.length<2){msg.textContent='Please enter your name.';return;}
+  if(!comment&&!reviewVoiceBlob){msg.textContent='Please write a review or record a voice note.';return;}
+  if(reviewVoiceBlob&&reviewVoiceBlob.size>2*1024*1024){msg.textContent='Your voice note is too large. Record a shorter note.';return;}
+  btn.disabled=true;btn.textContent='Submitting…';msg.textContent='Sending your feedback securely…';
+  let path=null;
+  try{
+    if(reviewVoiceBlob){
+      const ext=reviewVoiceBlob.type.includes('ogg')?'ogg':reviewVoiceBlob.type.includes('mp4')?'mp4':reviewVoiceBlob.type.includes('mpeg')?'mp3':'webm';
+      path='submissions/'+crypto.randomUUID()+'.'+ext;
+      const {error:upErr}=await sb.storage.from(REVIEW_BUCKET).upload(path,reviewVoiceBlob,{contentType:reviewVoiceBlob.type,upsert:false});
+      if(upErr)throw upErr;
+    }
+    const {error}=await sb.from('visitor_reviews').insert({visitor_name:name,visitor_email:email||null,rating,comment:comment||null,voice_path:path,status:'pending'});
+    if(error)throw error;
+    document.getElementById('visitorReviewForm').reset();
+    const preview=document.getElementById('reviewAudioPreview');if(preview._objectUrl)URL.revokeObjectURL(preview._objectUrl);preview.removeAttribute('src');preview.style.display='none';
+    reviewVoiceBlob=null;msg.textContent='Thank you. Your feedback has been submitted and will appear after review by the Assembly team.';
+  }catch(e){
+    if(path){try{await sb.storage.from(REVIEW_BUCKET).remove([path]);}catch(cleanupError){}}
+    msg.textContent=e.message||'We could not submit your feedback. Please try again.';
+  }finally{btn.disabled=false;btn.textContent='Submit Feedback';}
+}
+async function renderAdminVisitorReviews(){
+  const box=document.getElementById('adminVisitorReviews');if(!box)return;
+  if(!isAdmin()){box.innerHTML='<p class="review-note">Administrator access required.</p>';return;}
+  if(!LIVE){box.innerHTML='<p class="review-note">Review moderation requires the live database.</p>';return;}
+  box.innerHTML='<p class="review-note">Loading visitor submissions…</p>';
+  const {data,error}=await sb.from('visitor_reviews').select('*').order('created_at',{ascending:false}).limit(100);
+  if(error){box.innerHTML='<p class="review-note">Could not load reviews: '+reviewEsc(error.message)+'</p>';return;}
+  if(!data?.length){box.innerHTML='<p class="review-note">No visitor feedback has been submitted yet.</p>';return;}
+  box.innerHTML=await Promise.all(data.map(async r=>{
+    let audio='';
+    if(r.voice_path){const {data:u}=await sb.storage.from(REVIEW_BUCKET).createSignedUrl(r.voice_path,3600);if(u?.signedUrl)audio='<audio controls preload="none" style="width:100%;margin-top:10px" src="'+reviewEsc(u.signedUrl)+'"></audio>';}
+    const actions=r.status==='pending'?'<div class="review-admin-actions"><button class="review-approve" onclick="moderateVisitorReview(\''+r.id+'\',\'approved\')">Approve</button><button class="review-reject" onclick="moderateVisitorReview(\''+r.id+'\',\'rejected\')">Reject</button></div>':(r.status==='approved'?'<div class="review-admin-actions"><button class="review-reject" onclick="moderateVisitorReview(\''+r.id+'\',\'rejected\')">Unpublish</button></div>':'<div class="review-admin-actions"><button class="review-approve" onclick="moderateVisitorReview(\''+r.id+'\',\'approved\')">Approve</button></div>');
+    return '<article class="review-card" style="margin:12px 0"><div class="review-pending">'+reviewEsc(r.status.toUpperCase())+'</div><div class="review-stars">'+('★'.repeat(r.rating))+('☆'.repeat(5-r.rating))+'</div><b>'+reviewEsc(r.visitor_name)+'</b><div class="review-note">'+reviewEsc(r.visitor_email||'No email provided')+' · '+new Date(r.created_at).toLocaleString()+'</div><p>'+reviewEsc(r.comment||'Voice note submitted')+'</p>'+audio+actions+'</article>';
+  })).then(items=>items.join(''));
+}
+async function moderateVisitorReview(id,status){
+  if(!isAdmin()||!LIVE){toast('Administrator access required','err');return;}
+  const {data:{user}}=await sb.auth.getUser();
+  const {error}=await sb.from('visitor_reviews').update({status,moderated_by:user?.id||null,moderated_at:new Date().toISOString()}).eq('id',id);
+  if(error){toast(error.message||'Could not update review','err');return;}
+  toast(status==='approved'?'Review approved and published.':'Review status updated.','ok');
+  await renderAdminVisitorReviews();await loadPublicVisitorReviews();
+}
+
 
 /* ============================================================
    DONATE + PAYSTACK
@@ -1851,6 +2010,7 @@ function renderAdmin(){
   document.getElementById('statTotal').textContent='₵'+DB.donations.reduce((s,d)=>s+(d.amount||0),0).toLocaleString();
   const box=document.getElementById('adminDonations');
   if(!DB.donations.length){box.innerHTML=emptyState('💝','No gifts yet',LIVE?'Verified gifts will appear here.':'Donations will appear here.');return;}
+  renderAdminVisitorReviews();
   box.innerHTML=DB.donations.slice(0,12).map(d=>`
     <div class="event-row" style="margin-bottom:10px">
       <div class="edate" style="background:linear-gradient(150deg,#16a34a,#15803d)"><div class="d" style="font-size:1.1rem">₵${(d.amount||0)}</div></div>
