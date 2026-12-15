@@ -151,6 +151,8 @@ main{max-width:1240px;margin:0 auto;padding:0 22px}
 .hero h1{font-size:clamp(2.2rem,5.2vw,4rem);line-height:1.02;font-weight:800}
 .hero h1 em{font-style:normal;color:var(--yellow);position:relative}
 .hero p.lead{margin-top:18px;font-size:1.1rem;color:rgba(255,255,255,.86);max-width:520px;line-height:1.6}
+.home-auth-action{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.home-auth-action .btn{min-width:145px}
 .hero-cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
 .hero-stats{display:flex;gap:26px;margin-top:34px;flex-wrap:wrap}
 .hero-stats .s{}
@@ -575,6 +577,7 @@ footer a:hover{color:var(--yellow-2)}
           <button class="btn btn-ghost" onclick="go('events')" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)">📅 Upcoming Events</button>
           <button class="btn btn-ghost" onclick="go('reviews')" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)">💬 Leave Feedback</button>
         </div>
+        <div id="homeAuthAction" class="home-auth-action"></div>
         <div class="hero-stats">
           <div class="s"><div class="n">3</div><div class="l">Weekly Services</div></div>
           <div class="s"><div class="n">100%</div><div class="l">Spirit-Filled</div></div>
@@ -1639,6 +1642,12 @@ async function submitAuth(){
 async function logout(){ if(LIVE){try{await sb.auth.signOut()}catch(e){}} else {await store.set('nic_sess','');} session=null; renderAuth(); renderEvents(); renderFlyers(); renderGallery(); renderMedia(); renderLive(); renderOfficers(); renderVerse(); go('home'); toast('Signed out'); }
 function renderAuth(){
   const area=document.getElementById('authArea');
+  const homeAuth=document.getElementById('homeAuthAction');
+  if(homeAuth){
+    homeAuth.innerHTML=session
+      ? '<button class="btn btn-gold" onclick="go(\\'profile\\')">👤 My Account</button><button class="btn btn-ghost" onclick="logout()" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.35)">↪ Logout</button>'
+      : '<button class="btn btn-gold" onclick="openAuth(\\'login\\')">🔐 Login</button><button class="btn btn-ghost" onclick="openAuth(\\'signup\\')" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.35)">Create Account</button>';
+  }
   const admin=isAdmin();
   document.getElementById('adminLink').style.display=admin?'inline-flex':'none';
   const _arp=document.getElementById('adminVisitorReviewPanel'); if(_arp)_arp.style.display=admin?'block':'none';
