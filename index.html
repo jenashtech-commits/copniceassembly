@@ -514,6 +514,23 @@ footer a:hover{color:var(--yellow-2)}
 .review-form label{display:block;font-weight:700;margin:14px 0 7px}.review-form input,.review-form textarea,.review-form select{width:100%;padding:13px 14px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--bg,#fff);color:var(--text,inherit);font:inherit}.review-form textarea{min-height:115px;resize:vertical}
 .review-audio-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}.review-audio-tools button{border:0;border-radius:12px;padding:11px 15px;font-weight:700;cursor:pointer}.review-record{background:#fee2e2;color:#991b1b}.review-stop{background:#e5e7eb;color:#111827}.review-note{font-size:.84rem;color:var(--muted);margin-top:8px}.review-list{max-width:1000px;margin:38px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.review-card{background:var(--card,#fff);border:1px solid var(--line,rgba(0,0,0,.1));border-radius:18px;padding:20px}.review-stars{color:#d69e28;letter-spacing:2px;font-size:1.05rem}.review-card p{line-height:1.65;white-space:pre-wrap}.review-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.review-admin-actions button{border:0;border-radius:9px;padding:9px 12px;cursor:pointer;font-weight:700}.review-approve{background:#dcfce7;color:#166534}.review-reject{background:#fee2e2;color:#991b1b}.review-pending{color:#9a6700;font-size:.8rem;font-weight:700}.review-honeypot{position:absolute;left:-10000px;opacity:0}
 
+
+/* Desktop navigation: primary actions in header, full navigation docked at bottom */
+@media (min-width:768px){
+  body.app-loaded{padding-bottom:86px}
+  .desktop-home-link{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;padding:10px 18px;border-radius:12px;color:var(--blue);font-weight:800;background:var(--blue-soft);white-space:nowrap}
+  .desktop-home-link:hover{background:#e5edff}
+  .nav-inner{position:relative;gap:18px}
+  .nav-links{position:fixed;z-index:1100;left:0;right:0;bottom:0;top:auto;display:flex;flex:0 0 auto;min-width:0;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px;margin:0;padding:12px 22px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
+  .nav-links a[data-v="home"]{display:none}
+  .nav-links a{white-space:nowrap;padding:9px 13px;font-size:.84rem}
+  .nav-links .nav-dd{position:relative}
+  .nav-links .nav-dd-menu{position:absolute;bottom:100%;top:auto;left:0;min-width:210px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:var(--shadow)}
+  .auth-area{margin-left:0;flex:0 0 auto}
+  .menu-toggle{display:none!important}
+  body.app-loaded .app-bottom-nav{display:none}
+}
+@media (max-width:767px){.desktop-home-link{display:none}}
 </style>
 
 </head>
@@ -544,6 +561,7 @@ footer a:hover{color:var(--yellow-2)}
         <div class="bt2">NIC Assembly</div>
       </div>
     </div>
+    <a class="desktop-home-link" onclick="go('home')" data-v="home">Home</a>
     <nav class="nav-links" id="navLinks">
       <a onclick="go('home')" data-v="home" class="active">Home</a>
       <a onclick="go('live')" data-v="live"><span class="live-dot"></span>Live</a>
