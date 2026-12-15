@@ -993,6 +993,13 @@ footer a:hover{color:var(--yellow-2)}
       <h3 style="text-align:center">What visitors are saying</h3>
       <div id="publicVisitorReviews" class="review-list"><p class="review-note">Loading approved reviews…</p></div>
     </div>
+    <div id="adminVisitorReviewPanel" class="card" style="display:none;max-width:1000px;margin:36px auto 0;border:1px solid #dbe4f0;background:#f8fbff">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><h3 style="margin:0 0 5px">🛠️ Admin Review Moderation</h3><p class="sec-sub" style="margin:0">Review visitor submissions here. Approve feedback to publish it on the website.</p></div>
+        <button class="btn btn-primary" type="button" onclick="renderAdminVisitorReviews()">↻ Refresh Reviews</button>
+      </div>
+      <div id="adminVisitorReviews" style="margin-top:16px"><p class="review-note">Open this pane to load visitor submissions…</p></div>
+    </div>
   </div>
 </section>
 
@@ -1002,13 +1009,6 @@ footer a:hover{color:var(--yellow-2)}
     <span class="kicker">🛠️ Staff Only</span>
     <h2 class="sec-title">Media & Admin Dashboard</h2>
     <p class="sec-sub">Post flyers, manage events and view giving records.</p>
-    <div class="card" style="margin-top:22px;border:1px solid #dbe4f0;background:#f8fbff">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <div><h3 style="margin:0 0 5px">💬 Visitor Feedback & Moderation</h3><p class="sec-sub" style="margin:0">New submissions appear here for review. Approve feedback to publish it on the website.</p></div>
-        <button class="btn btn-primary" type="button" onclick="renderAdminVisitorReviews()">↻ Refresh Feedback</button>
-      </div>
-      <div id="adminVisitorReviews" style="margin-top:16px"><p class="review-note">Loading visitor submissions…</p></div>
-    </div>
     <div class="cards g4" style="margin-top:26px">
       <div class="card"><div class="ic">📢</div><h3 id="statFlyers">0</h3><p>Flyers Published</p></div>
       <div class="card"><div class="ic">📅</div><h3 id="statEvents">0</h3><p>Events Scheduled</p></div>
@@ -1466,7 +1466,7 @@ function go(v){
   if(v==='officers') renderOfficers();
   if(v==='assistant') aiWelcome();
   if(v==='profile') renderProfile();
-  if(v==='reviews') loadPublicVisitorReviews();
+  if(v==='reviews'){ loadPublicVisitorReviews(); if(isAdmin())renderAdminVisitorReviews(); }
 }
 function renderProfile(){
   const card=document.getElementById('profileCard');
@@ -1648,6 +1648,7 @@ function renderAuth(){
   const area=document.getElementById('authArea');
   const admin=isAdmin();
   document.getElementById('adminLink').style.display=admin?'inline-flex':'none';
+  const _arp=document.getElementById('adminVisitorReviewPanel'); if(_arp)_arp.style.display=admin?'block':'none';
   document.getElementById('addEventBtn').style.display=admin?'inline-flex':'none';
   document.getElementById('addFlyerBtn').style.display=admin?'inline-flex':'none';
   document.getElementById('birthdayLink').style.display=admin?'inline-flex':'none';
@@ -2009,7 +2010,6 @@ async function deleteEvent(id){
    ADMIN
    ============================================================ */
 function renderAdmin(){
-  renderAdminVisitorReviews();
   document.getElementById('statFlyers').textContent=DB.flyers.length;
   document.getElementById('statEvents').textContent=DB.events.length;
   document.getElementById('statGifts').textContent=DB.donations.length;
