@@ -264,8 +264,7 @@ main{max-width:1240px;margin:0 auto;padding:0 22px}
 
 
 
-/* MEMORIAL STUDIO */
-.memorial-section{max-width:1180px}
+
 .memorial-admin-tools{background:#fff;border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,32px);margin:26px auto;box-shadow:var(--shadow-sm)}
 .memorial-admin-head h3{font-size:1.5rem;margin:8px 0}.memorial-admin-head p,.mem-help{color:var(--muted);font-size:.88rem;line-height:1.65}
 .memorial-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin:22px 0}.memorial-wide{grid-column:1/-1}
@@ -276,7 +275,7 @@ main{max-width:1240px;margin:0 auto;padding:0 22px}
 .memorial-design-card .btn{width:100%}
 .memorial-public-card{max-width:900px;margin:30px auto;padding:34px;text-align:center;border:1px solid #c5a05c;border-radius:20px;background:linear-gradient(135deg,#0a1425,#23334c 55%,#101827);color:#fff}
 .memorial-public-card>span{font-size:.68rem;letter-spacing:.2em;color:#d9bd7e}.memorial-public-card h3{font:italic 1.6rem Georgia;color:#e9d8b2;margin:22px 0 12px}.memorial-public-card h1{font:500 clamp(1.8rem,4vw,3rem) Georgia;letter-spacing:.04em;margin:0 0 14px}.memorial-public-card p{color:#f4e8d1}.memorial-public-card small{display:block;max-width:580px;margin:24px auto 0;color:#d9dce3;line-height:1.6}
-@media(max-width:760px){.memorial-design-grid,.memorial-form-grid{grid-template-columns:1fr}.memorial-wide{grid-column:auto}.memorial-admin-tools{padding:15px}}
+
 /* CONTACT */
 .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px}
 .contact-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow-sm)}
@@ -1405,8 +1404,7 @@ const Data = {
 /* ---------- routing ---------- */
 function go(v){
   if(v==='birthday' && !isAdmin()){ toast('Birthday cards are for the media team only','err'); v='home'; }
-  if(v==='memorial' && !['home','contact','live','profile','memorial'].includes(v)) v='home';
-  if(!['home','contact','live','profile','memorial'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
+  if(!['home','contact','live','profile'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
   document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
   const target=document.getElementById('view-'+v);
   if(!target){ toast('This section is not available yet','err'); return; }
@@ -1421,7 +1419,6 @@ function go(v){
   if(v==='officers') renderOfficers();
   if(v==='assistant') aiWelcome();
   if(v==='profile') renderProfile();
-  if(v==='memorial'){const mt=document.getElementById('memorialAdminTools');if(mt)mt.style.display=isAdmin()?'block':'none';}
 }
 function renderProfile(){
   const card=document.getElementById('profileCard');
@@ -1612,7 +1609,6 @@ function renderAuth(){
   const _ob=document.getElementById('addOfficerBtn'); if(_ob)_ob.style.display=admin?'inline-flex':'none';
   const _fb=document.getElementById('footerBday'); if(_fb)_fb.style.display=admin?'block':'none';
   const _hb=document.getElementById('homeBdayCard'); if(_hb)_hb.style.display=admin?'':'none';
-  const _mem=document.getElementById('memorialAdminTools'); if(_mem)_mem.style.display=admin?'block':'none';
   if(session){
     const initials=session.name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
     area.innerHTML=`<span id="userChip"><span class="avatar">${initials}</span><button class="btn btn-ghost" onclick="logout()">Logout</button></span>`;
