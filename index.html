@@ -1453,7 +1453,7 @@ const Data = {
 function go(v){
   if(v==='birthday' && !isAdmin()){ toast('Birthday cards are for the media team only','err'); v='home'; }
   if(v==='memorial' && !['home','contact','live','profile','memorial'].includes(v)) v='home';
-  if(!['home','contact','live','profile'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
+  if(!['home','contact','live','profile','memorial'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
   document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
   const target=document.getElementById('view-'+v);
   if(!target){ toast('This section is not available yet','err'); return; }
