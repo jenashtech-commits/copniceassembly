@@ -2805,18 +2805,41 @@ async function loadPaymentConfig(){
 }
 
 /* ---------- INIT ---------- */
-async function init(){
-  document.getElementById('year').textContent=new Date().getFullYear();
-  if(LIVE){ setupPasswordRecovery(); try{ await loadPaymentConfig(); }catch(e){} try{ await Data.restoreSession(); }catch(e){} }
-  await Data.loadContent();
-  if(!LIVE && !session){ try{ const em=await store.get('nic_sess'); if(em){ const u=demoUsers.find(x=>x.email===em); if(u) session=u; } }catch(e){} }
+function renderAppViews(){
   renderAuth(); renderEvents(); renderFlyers(); renderCalendar(); renderAdmin(); renderTmplRow(); renderMinistries(); renderGallery(); renderMedia(); renderLive();
   if(logoImg.complete) drawBday(); else logoImg.onload=drawBday;
   if(document.fonts&&document.fonts.ready){ document.fonts.ready.then(function(){ drawBday(); }); }
   showModeBadge();
-  const statuses=['Preparing the sanctuary…','Loading events & calendar…','Tuning the worship…','Welcome home 🙏'];
-  let i=0; const si=setInterval(()=>{i++;if(i<statuses.length)document.getElementById('loadStatus').textContent=statuses[i];},620);
-  setTimeout(()=>{clearInterval(si);document.getElementById('loader').classList.add('gone');document.body.classList.add('app-loaded');},2600);
+}
+async function init(){
+  document.getElementById('year').textContent=new Date().getFullYear();
+
+  // Show the page shell immediately; remote services must not hold the whole site hostage.
+  renderAppViews();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.getElementById('loader').classList.add('gone');
+    document.body.classList.add('app-loaded');
+  }));
+
+  if(!LIVE && !session){
+    try{ const em=await store.get('nic_sess'); if(em){ const u=demoUsers.find(x=>x.email===em); if(u) session=u; } }catch(e){}
+    renderAppViews();
+  }
+
+  if(LIVE){
+    setupPasswordRecovery();
+    // Payment configuration is optional and must never delay the main page.
+    loadPaymentConfig().catch(()=>{});
+    try{ await Data.restoreSession(); }catch(e){}
+  }
+
+  try{
+    await Data.loadContent();
+    renderAppViews();
+  }catch(error){
+    console.error('NIC content refresh failed:',error);
+    showModeBadge();
+  }
 }
 init();
 
