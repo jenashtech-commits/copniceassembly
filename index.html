@@ -2004,13 +2004,13 @@ async function deleteEvent(id){
    ADMIN
    ============================================================ */
 function renderAdmin(){
+  renderAdminVisitorReviews();
   document.getElementById('statFlyers').textContent=DB.flyers.length;
   document.getElementById('statEvents').textContent=DB.events.length;
   document.getElementById('statGifts').textContent=DB.donations.length;
   document.getElementById('statTotal').textContent='₵'+DB.donations.reduce((s,d)=>s+(d.amount||0),0).toLocaleString();
   const box=document.getElementById('adminDonations');
   if(!DB.donations.length){box.innerHTML=emptyState('💝','No gifts yet',LIVE?'Verified gifts will appear here.':'Donations will appear here.');return;}
-  renderAdminVisitorReviews();
   box.innerHTML=DB.donations.slice(0,12).map(d=>`
     <div class="event-row" style="margin-bottom:10px">
       <div class="edate" style="background:linear-gradient(150deg,#16a34a,#15803d)"><div class="d" style="font-size:1.1rem">₵${(d.amount||0)}</div></div>
