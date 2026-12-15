@@ -2802,11 +2802,29 @@ function memBase(c,heading){
  return x;
 }
 function memPhoto(x,img,cx,cy,w,h){
- x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=24;x.fillStyle='#f3d895';x.fillRect(cx-w/2-10,cy-h/2-10,w+20,h+20);x.restore();
- x.save();x.beginPath();if(x.roundRect)x.roundRect(cx-w/2,cy-h/2,w,h,8);else x.rect(cx-w/2,cy-h/2,w,h);x.clip();
- if(img&&img.complete&&img.naturalWidth){const scale=Math.max(w/img.width,h/img.height),dw=img.width*scale,dh=img.height*scale;x.drawImage(img,cx-dw/2,cy-dh/2,dw,dh);}
- else{x.fillStyle='#3b302a';x.fillRect(cx-w/2,cy-h/2,w,h);x.fillStyle='#f3d895';x.font='90px Georgia';x.textAlign='center';x.fillText('✝',cx,cy+30);}
- x.restore();x.strokeStyle='#f3d895';x.lineWidth=5;x.strokeRect(cx-w/2,cy-h/2,w,h);
+ // Fixed portrait window: cover-crop without stretching or leaving empty bars.
+ x.save();
+ x.shadowColor='rgba(0,0,0,.42)';x.shadowBlur=26;
+ x.fillStyle='#f3d895';x.fillRect(cx-w/2-12,cy-h/2-12,w+24,h+24);
+ x.restore();
+ x.save();
+ x.beginPath();
+ if(x.roundRect)x.roundRect(cx-w/2,cy-h/2,w,h,7);else x.rect(cx-w/2,cy-h/2,w,h);
+ x.clip();
+ x.fillStyle='#3b302a';x.fillRect(cx-w/2,cy-h/2,w,h);
+ if(img&&img.complete&&img.naturalWidth){
+  const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+  const sw=w/scale,sh=h/scale;
+  // Keep the full face area in view for typical portrait uploads.
+  const sx=Math.max(0,(img.naturalWidth-sw)/2);
+  const sy=Math.max(0,(img.naturalHeight-sh)*0.30);
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  x.drawImage(img,sx,sy,Math.min(sw,img.naturalWidth-sx),Math.min(sh,img.naturalHeight-sy),cx-w/2,cy-h/2,w,h);
+ }else{
+  x.fillStyle='#f3d895';x.font='90px Georgia';x.textAlign='center';x.fillText('✝',cx,cy+30);
+ }
+ x.restore();
+ x.strokeStyle='#f3d895';x.lineWidth=5;x.strokeRect(cx-w/2,cy-h/2,w,h);
 }
 function memFitText(x,text,y,size,maxWidth,color,font='Georgia'){
  let z=size;x.font=z+'px '+font;while(x.measureText(text).width>maxWidth&&z>22){z-=2;x.font=z+'px '+font;}
@@ -2823,33 +2841,41 @@ function memWrap(x,text,y,maxWidth,lineHeight,size,color,font='Arial',maxLines=3
 function drawMemorialSimple(){
  const c=document.getElementById('memorialSimpleCanvas');if(!c)return;
  const x=memBase(c,memVal('memSimpleHeading')||'In Loving Memory');
- memPhoto(x,memorialSimplePortrait,540,625,610,570);
- memFitText(x,memVal('memSimpleName')||'Name of Deceased',1000,58,920,'#fff7e9');
- x.strokeStyle='#f1d28b';x.lineWidth=3;x.beginPath();x.moveTo(190,1050);x.lineTo(890,1050);x.stroke();
- x.fillStyle='#f3d895';x.font='600 22px Arial';x.fillText('CALLED HOME',540,1100);
- memFitText(x,memVal('memSimplePassing')||'Date of Passing',1160,40,850,'#fff7e9','Georgia');
- memFitText(x,'AGED '+(memVal('memSimpleAge')||'—'),1225,31,850,'#f3d895','Arial');
- x.fillStyle='#f3d895';x.font='italic 22px Georgia';x.fillText('Resting in the Lord',540,1290);
+ // Large vertical portrait window on the left, with announcement details on the right.
+ memPhoto(x,memorialSimplePortrait,315,665,390,610);
+ x.textAlign='center';x.fillStyle='#f3d895';x.font='600 21px Arial';
+ x.fillText('OF THE LATE',790,390);
+ memFitText(x,memVal('memSimpleName')||'Name of Deceased',790,55,590,'#fff7e9');
+ x.strokeStyle='#f1d28b';x.lineWidth=3;x.beginPath();x.moveTo(565,790);x.lineTo(1015,790);x.stroke();
+ x.fillStyle='#f3d895';x.font='700 22px Arial';x.fillText('CALLED HOME',790,855);
+ memFitText(x,memVal('memSimplePassing')||'Date of Passing',925,35,590,'#fff7e9','Georgia');
+ x.beginPath();x.arc(790,1080,105,0,Math.PI*2);x.fillStyle='#8e211b';x.fill();x.lineWidth=5;x.strokeStyle='#f3d895';x.stroke();
+ x.fillStyle='#f3d895';x.font='700 20px Arial';x.fillText('AGED',790,1060);
+ memFitText(x,memVal('memSimpleAge')||'—',790,37,160,'#fff7e9','Arial');
+ x.fillStyle='#f7dfaa';x.font='italic 22px Georgia';x.fillText('Resting in the Lord',790,1265);
 }
 function drawMemorialFuneral(){
  const c=document.getElementById('memorialFuneralCanvas');if(!c)return;
  const x=memBase(c,memVal('memFuneralHeading')||'Called to Glory');
- memPhoto(x,memorialFuneralPortrait,780,420,390,360);
- x.textAlign='left';x.fillStyle='#f3d895';x.font='600 20px Arial';x.fillText('WITH DEEP SORROW, WE ANNOUNCE THE PASSING OF',105,320,570);
- memFitText(x,memVal('memFuneralName')||'Name of Deceased',690,48,900,'#fff7e9');
- const age=memVal('memFuneralAge');if(age)memFitText(x,'AGED '+age,735,25,850,'#f3d895','Arial');
+ // Tall right-hand portrait frame, with the details kept in a separate lower panel.
+ memPhoto(x,memorialFuneralPortrait,805,435,390,540);
+ x.textAlign='left';x.fillStyle='#f3d895';x.font='600 19px Arial';
+ x.fillText('WITH DEEP SORROW, WE ANNOUNCE THE PASSING OF',90,310,630);
+ memFitText(x,memVal('memFuneralName')||'Name of Deceased',540,48,900,'#fff7e9');
+ const age=memVal('memFuneralAge');if(age)memFitText(x,'AGED '+age,600,24,850,'#f3d895','Arial');
  const birth=memVal('memFuneralBirth'),passing=memVal('memFuneralPassing');
- memFitText(x,[birth,passing].filter(Boolean).join('  ·  '),790,23,900,'#ead9b7','Arial');
- x.strokeStyle='#e5c47e';x.lineWidth=3;x.beginPath();x.moveTo(95,835);x.lineTo(985,835);x.stroke();
+ memFitText(x,[birth,passing].filter(Boolean).join('  ·  '),650,22,900,'#ead9b7','Arial');
+ x.fillStyle='#f3d895';x.fillRect(70,710,940,3);
  const rows=[['FUNERAL ARRANGEMENTS',memVal('memFuneralDate')],['TIME',memVal('memFuneralTime')],['VENUE',memVal('memFuneralVenue')],['BURIAL / INTERMENT',memVal('memBurial')],['THANKSGIVING SERVICE',memVal('memThanksgiving')],['FAMILY / CHIEF MOURNERS',memVal('memFuneralFamily')],['CONTACT / ENQUIRIES',memVal('memContact')],['TRIBUTE',memVal('memTribute')]].filter(r=>r[1]);
- let y=885;
+ let y=760;
  rows.forEach(([label,value])=>{
-  if(y>1190)return;
-  x.fillStyle='#f3d895';x.font='700 17px Arial';x.textAlign='left';x.fillText(label,105,y,870);y+=27;
-  y=memWrap(x,value,y,860,25,20,'#fff7e9','Arial',2)+12;
+  if(y>1195)return;
+  x.fillStyle='#f3d895';x.font='700 16px Arial';x.textAlign='left';x.fillText(label,95,y,870);y+=24;
+  y=memWrap(x,value,y,850,23,18,'#fff7e9','Arial',2)+9;
  });
- x.fillStyle='#f3d895';x.font='italic 17px Georgia';x.textAlign='center';x.fillText('“I HAVE FOUGHT THE GOOD FIGHT, I HAVE FINISHED THE RACE, I HAVE KEPT THE FAITH.”',540,1280,900);
- x.font='600 16px Arial';x.fillText('2 TIMOTHY 4:7',540,1310);
+ x.fillStyle='#f3d895';x.font='italic 16px Georgia';x.textAlign='center';
+ x.fillText('“I HAVE FOUGHT THE GOOD FIGHT, I HAVE FINISHED THE RACE, I HAVE KEPT THE FAITH.”',540,1280,900);
+ x.font='600 15px Arial';x.fillText('2 TIMOTHY 4:7',540,1310);
 }
 function memDownload(id,name,draw){draw();const c=document.getElementById(id);if(!c)return;const a=document.createElement('a');a.download=name;a.href=c.toDataURL('image/png');a.click();}
 function downloadMemorialSimple(){memDownload('memorialSimpleCanvas','NIC-Passing-Announcement.png',drawMemorialSimple);}
