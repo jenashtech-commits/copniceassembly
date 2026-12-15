@@ -2917,8 +2917,7 @@ function drawMemorialSimple(){
  const c=document.getElementById('memorialSimpleCanvas');if(!c)return;
  const x=memCanvasBase(c,memTemplate1);if(!memTemplate1)return;
  memPhotoShape(x,memorialSimplePortrait,'simple');
- // The small tilted portrait inset is part of the supplied template.
- if(memorialSimplePortrait){x.save();x.translate(610,430);x.rotate(.13);x.beginPath();x.rect(-91,-125,182,250);x.clip();memDrawCrop(x,memorialSimplePortrait,'simple',-91,-125,182,250);x.restore();}
+ // No duplicate inset portrait: the uploaded photo is placed freely as one image layer.
  memText(x,memVal('memSimpleName')||'Name of Deceased',280,720,405,34,'#5b2a0b','700');
  memText(x,memVal('memSimpleAge')||'Age',600,725,135,27,'#fff0c8','700');
  memText(x,memVal('memSimplePassing')||'Date of Passing',270,885,205,17,'#5b2a0b','700');
