@@ -926,20 +926,44 @@ footer a:hover{color:var(--yellow-2)}
   <p class="sec-sub">An Elder of The Church of Pentecost · NIC Assembly</p>
   <div class="memorial-admin-tools" id="memorialAdminTools" style="display:none">
    <div class="memorial-admin-head"><span class="kicker">ADMINISTRATOR · MEMORIAL STUDIO</span><h3>Two professional memorial designs</h3><p>Prepare a simple passing announcement and a separate full funeral-arrangements flyer. The date of birth is not displayed on the simple design.</p></div>
-   <div class="memorial-form-grid">
-    <div class="field memorial-wide"><label>Portrait photograph</label><input id="memPortrait" type="file" accept="image/*"><small class="mem-help">Upload the officer's portrait. It will be used in both designs.</small></div>
-    <div class="field"><label>Funeral date</label><input id="memFuneralDate" placeholder="e.g. Saturday, 17 January 2027"></div>
-    <div class="field"><label>Time</label><input id="memFuneralTime" placeholder="e.g. 8:00 a.m."></div>
-    <div class="field memorial-wide"><label>Venue / location</label><input id="memFuneralVenue" placeholder="Church / funeral grounds and location"></div>
-    <div class="field"><label>Burial / interment details</label><input id="memBurial" placeholder="Optional details"></div>
-    <div class="field"><label>Thanksgiving service</label><input id="memThanksgiving" placeholder="Date, time and venue (optional)"></div>
-    <div class="field memorial-wide"><label>Contact / enquiries</label><input id="memContact" placeholder="Contact person and phone (optional)"></div>
-    <div class="field memorial-wide"><label>Family / church tribute (optional)</label><textarea id="memTribute" rows="3" placeholder="A short tribute or announcement message"></textarea></div>
-   </div>
    <div class="memorial-design-grid">
-    <div class="memorial-design-card"><div class="memorial-design-heading"><span>DESIGN 01</span><h3>Passing Announcement</h3><p>Portrait · Name · Date of passing · Age only</p></div><canvas id="memorialSimpleCanvas" width="1080" height="1350"></canvas><button class="btn btn-primary" onclick="drawMemorialSimple()">Preview Simple Design</button><button class="btn btn-outline" onclick="downloadMemorialSimple()">Download Simple Flyer · HD</button></div>
-    <div class="memorial-design-card"><div class="memorial-design-heading"><span>DESIGN 02</span><h3>Full Funeral Arrangements</h3><p>Portrait · Biography dates · Complete service details</p></div><canvas id="memorialFuneralCanvas" width="1080" height="1350"></canvas><button class="btn btn-primary" onclick="drawMemorialFuneral()">Preview Funeral Design</button><button class="btn btn-outline" onclick="downloadMemorialFuneral()">Download Funeral Flyer · HD</button></div>
+    <div class="memorial-design-card">
+     <div class="memorial-design-heading"><span>DESIGN 01 · INDEPENDENT EDITOR</span><h3>Passing Announcement</h3><p>Only portrait, name, date of passing and age. No date of birth.</p></div>
+     <div class="memorial-form-grid">
+      <div class="field memorial-wide"><label>Portrait photograph — Design 01</label><input id="memSimplePortrait" type="file" accept="image/*"></div>
+      <div class="field memorial-wide"><label>Memorial heading</label><input id="memSimpleHeading" value="In Loving Memory" placeholder="e.g. Called to Glory"></div>
+      <div class="field memorial-wide"><label>Name of deceased</label><input id="memSimpleName" value="Elder John Obese Afari"></div>
+      <div class="field"><label>Date of passing</label><input id="memSimplePassing" value="28 July 2026"></div>
+      <div class="field"><label>Age at passing</label><input id="memSimpleAge" value="62 years"></div>
+     </div>
+     <canvas id="memorialSimpleCanvas" width="1080" height="1350"></canvas>
+     <button class="btn btn-primary" onclick="drawMemorialSimple()">Preview Simple Design</button>
+     <button class="btn btn-outline" onclick="downloadMemorialSimple()">Download Simple Flyer · HD</button>
+    </div>
+    <div class="memorial-design-card">
+     <div class="memorial-design-heading"><span>DESIGN 02 · INDEPENDENT EDITOR</span><h3>Full Funeral Arrangements</h3><p>Separate portrait, biography, family information and funeral programme details.</p></div>
+     <div class="memorial-form-grid">
+      <div class="field memorial-wide"><label>Portrait photograph — Design 02</label><input id="memFuneralPortrait" type="file" accept="image/*"></div>
+      <div class="field memorial-wide"><label>Memorial heading</label><input id="memFuneralHeading" value="Called to Glory"></div>
+      <div class="field memorial-wide"><label>Name of deceased</label><input id="memFuneralName" value="Elder John Obese Afari"></div>
+      <div class="field"><label>Date of birth</label><input id="memFuneralBirth" value="6 April 1964"></div>
+      <div class="field"><label>Date of passing</label><input id="memFuneralPassing" value="28 July 2026"></div>
+      <div class="field"><label>Age at passing</label><input id="memFuneralAge" value="62 years"></div>
+      <div class="field"><label>Funeral date</label><input id="memFuneralDate" placeholder="e.g. Saturday, 17 January 2027"></div>
+      <div class="field"><label>Time</label><input id="memFuneralTime" placeholder="e.g. 8:00 a.m."></div>
+      <div class="field memorial-wide"><label>Venue / location</label><input id="memFuneralVenue" placeholder="Church / funeral grounds and location"></div>
+      <div class="field"><label>Burial / interment details</label><input id="memBurial" placeholder="Optional details"></div>
+      <div class="field"><label>Thanksgiving service</label><input id="memThanksgiving" placeholder="Date, time and venue (optional)"></div>
+      <div class="field memorial-wide"><label>Family details / chief mourners</label><textarea id="memFuneralFamily" rows="3" placeholder="Family names and details (optional)"></textarea></div>
+      <div class="field memorial-wide"><label>Contact / enquiries</label><input id="memContact" placeholder="Contact person and phone (optional)"></div>
+      <div class="field memorial-wide"><label>Family / church tribute (optional)</label><textarea id="memTribute" rows="3" placeholder="A short tribute or announcement message"></textarea></div>
+     </div>
+     <canvas id="memorialFuneralCanvas" width="1080" height="1350"></canvas>
+     <button class="btn btn-primary" onclick="drawMemorialFuneral()">Preview Funeral Design</button>
+     <button class="btn btn-outline" onclick="downloadMemorialFuneral()">Download Funeral Flyer · HD</button>
+    </div>
    </div>
+   <p class="mem-help">Each design has its own editing fields and portrait upload. Changes made in one design will not change the other.</p>
    <p class="mem-help">Only confirmed details should be entered. Empty arrangement fields are omitted from the final design.</p>
   </div>
   <div class="memorial-public-card"><span>THE CHURCH OF PENTECOST · NIC ASSEMBLY</span><h3>In Loving Memory</h3><h1>ELDER JOHN OBESE AFARI</h1><p>Born 6 April 1964 · Called Home 28 July 2026</p><small>“I have fought the good fight, I have finished the race, I have kept the faith.” — 2 Timothy 4:7</small></div>
@@ -2715,19 +2739,85 @@ init();
 <script>
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); }); }
 
-/* NIC Assembly memorial flyer studio */
-let memorialPortraitImage=null;
-const memorialPortraitInput=document.getElementById('memPortrait');
-if(memorialPortraitInput)memorialPortraitInput.addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('Choose an image file','err');return;}const rd=new FileReader();rd.onload=ev=>{const im=new Image();im.onload=()=>{memorialPortraitImage=im;drawMemorialSimple();drawMemorialFuneral();toast('Portrait loaded into both designs','ok');};im.onerror=()=>toast('Could not read portrait','err');im.src=ev.target.result;};rd.readAsDataURL(f);});
+/* NIC Assembly memorial flyer studio — two fully independent editors */
+let memorialSimplePortrait=null, memorialFuneralPortrait=null;
 function memVal(id){return(document.getElementById(id)?.value||'').trim();}
-function memBase(c,variant){const x=c.getContext('2d'),W=c.width,H=c.height;const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#081323');g.addColorStop(.48,'#1c2b43');g.addColorStop(1,'#080f1d');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='rgba(210,177,112,.06)';for(let k=0;k<8;k++){x.beginPath();x.arc(k%2?W:0,k%3?0:H,180+k*45,0,Math.PI*2);x.fill();}x.strokeStyle='#c9a765';x.lineWidth=3;x.strokeRect(34,34,W-68,H-68);x.strokeStyle='rgba(220,194,139,.45)';x.lineWidth=1;x.strokeRect(49,49,W-98,H-98);x.textAlign='center';x.fillStyle='#dfc58f';x.font='600 23px Arial';x.fillText('THE CHURCH OF PENTECOST',W/2,96);x.font='600 20px Arial';x.fillText('NIC ASSEMBLY',W/2,130);if(variant==='simple'){x.fillStyle='#fff7e9';x.font='italic 54px Georgia';x.fillText('In Loving Memory',W/2,218);}else{x.fillStyle='#fff7e9';x.font='italic 45px Georgia';x.fillText('Celebrating a Life of Faith',W/2,205);}return x;}
-function memPhoto(x,cx,cy,w,h){if(!memorialPortraitImage){x.fillStyle='#26364d';x.fillRect(cx-w/2,cy-h/2,w,h);x.fillStyle='#d7bd86';x.font='80px Georgia';x.fillText('✝',cx,cy+25);return;}const im=memorialPortraitImage,scale=Math.max(w/im.width,h/im.height),dw=im.width*scale,dh=im.height*scale;x.save();x.beginPath();x.roundRect(cx-w/2,cy-h/2,w,h,10);x.clip();x.drawImage(im,cx-dw/2,cy-dh/2,dw,dh);x.restore();x.strokeStyle='#d1b477';x.lineWidth=4;x.strokeRect(cx-w/2,cy-h/2,w,h);}
-function memText(x,text,y,size,color,font='Arial'){x.fillStyle=color;x.font=size+'px '+font;x.textAlign='center';x.fillText(text,540,y);}
-function drawMemorialSimple(){const c=document.getElementById('memorialSimpleCanvas');if(!c)return;const x=memBase(c,'simple');memPhoto(x,540,560,570,570);memText(x,'ELDER JOHN',930,48,'#fff8e9','Georgia');memText(x,'OBESE AFARI',990,48,'#fff8e9','Georgia');x.strokeStyle='#c9a765';x.lineWidth=2;x.beginPath();x.moveTo(230,1030);x.lineTo(850,1030);x.stroke();memText(x,'CALLED HOME',1080,20,'#d9bd7e');memText(x,'28 JULY 2026',1130,35,'#fff8e9','Georgia');memText(x,'AGED 62 YEARS',1195,25,'#e9d7b1');memText(x,'RESTING IN THE LORD',1280,18,'#d9bd7e');}
-function drawMemorialFuneral(){const c=document.getElementById('memorialFuneralCanvas');if(!c)return;const x=memBase(c,'full');memPhoto(x,540,430,390,350);memText(x,'FUNERAL ANNOUNCEMENT',670,22,'#d9bd7e');memText(x,'ELDER JOHN OBESE AFARI',730,43,'#fff8e9','Georgia');memText(x,'An Elder of NIC Assembly',770,20,'#e5d6b7');memText(x,'6 APRIL 1964  ·  28 JULY 2026',825,21,'#e5d6b7');x.strokeStyle='#c9a765';x.beginPath();x.moveTo(130,860);x.lineTo(950,860);x.stroke();const rows=[['FUNERAL DATE',memVal('memFuneralDate')],['TIME',memVal('memFuneralTime')],['VENUE',memVal('memFuneralVenue')],['BURIAL / INTERMENT',memVal('memBurial')],['THANKSGIVING SERVICE',memVal('memThanksgiving')],['CONTACT / ENQUIRIES',memVal('memContact')]].filter(r=>r[1]);let y=910;rows.forEach(([label,value])=>{if(y>1165)return;memText(x,label,y,17,'#d9bd7e');y+=26;const max=790;let lines=[],line='';value.split(/\s+/).forEach(word=>{const test=line?line+' '+word:word;if(x.measureText(test).width>max&&line){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);lines.slice(0,2).forEach(t=>{memText(x,t,y,21,'#fff8e9');y+=27;});y+=13;});const tr=memVal('memTribute');if(tr&&y<1200)memText(x,tr.slice(0,95),Math.min(y+8,1200),17,'#e6d9c1','Georgia');memText(x,'“I HAVE FOUGHT THE GOOD FIGHT, I HAVE FINISHED THE RACE, I HAVE KEPT THE FAITH.”',1270,15,'#d9bd7e','Georgia');memText(x,'2 TIMOTHY 4:7',1302,15,'#d9bd7e');}
+function loadMemPortrait(inputId,which){
+ const input=document.getElementById(inputId);if(!input)return;
+ input.addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(!f.type.startsWith('image/')){toast('Choose an image file','err');return;}
+  const rd=new FileReader();
+  rd.onload=ev=>{const im=new Image();im.onload=()=>{if(which==='simple'){memorialSimplePortrait=im;drawMemorialSimple();}else{memorialFuneralPortrait=im;drawMemorialFuneral();}toast('Portrait loaded for this design','ok');};im.onerror=()=>toast('Could not read portrait','err');im.src=ev.target.result;};
+  rd.readAsDataURL(f);
+ });
+}
+loadMemPortrait('memSimplePortrait','simple');
+loadMemPortrait('memFuneralPortrait','funeral');
+function memBase(c,heading){
+ const x=c.getContext('2d'),W=c.width,H=c.height;
+ const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#a84d18');g.addColorStop(.28,'#4b2115');g.addColorStop(.68,'#24110d');g.addColorStop(1,'#100a08');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ const glow=x.createRadialGradient(W*.15,H*.12,10,W*.15,H*.12,760);glow.addColorStop(0,'rgba(255,177,58,.42)');glow.addColorStop(1,'rgba(255,177,58,0)');x.fillStyle=glow;x.fillRect(0,0,W,H);
+ x.strokeStyle='#f1d28b';x.lineWidth=5;x.strokeRect(30,30,W-60,H-60);x.strokeStyle='rgba(255,231,177,.5)';x.lineWidth=2;x.strokeRect(48,48,W-96,H-96);
+ x.textAlign='center';x.fillStyle='#f7dfaa';x.font='600 23px Arial';x.fillText('THE CHURCH OF PENTECOST  ·  NIC ASSEMBLY',W/2,98);
+ x.fillStyle='#fff7e9';x.font='italic 58px Georgia';x.fillText(heading||'In Loving Memory',W/2,190,W-150);
+ return x;
+}
+function memPhoto(x,img,cx,cy,w,h){
+ x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=24;x.fillStyle='#f3d895';x.fillRect(cx-w/2-10,cy-h/2-10,w+20,h+20);x.restore();
+ x.save();x.beginPath();if(x.roundRect)x.roundRect(cx-w/2,cy-h/2,w,h,8);else x.rect(cx-w/2,cy-h/2,w,h);x.clip();
+ if(img&&img.complete&&img.naturalWidth){const scale=Math.max(w/img.width,h/img.height),dw=img.width*scale,dh=img.height*scale;x.drawImage(img,cx-dw/2,cy-dh/2,dw,dh);}
+ else{x.fillStyle='#3b302a';x.fillRect(cx-w/2,cy-h/2,w,h);x.fillStyle='#f3d895';x.font='90px Georgia';x.textAlign='center';x.fillText('✝',cx,cy+30);}
+ x.restore();x.strokeStyle='#f3d895';x.lineWidth=5;x.strokeRect(cx-w/2,cy-h/2,w,h);
+}
+function memFitText(x,text,y,size,maxWidth,color,font='Georgia'){
+ let z=size;x.font=z+'px '+font;while(x.measureText(text).width>maxWidth&&z>22){z-=2;x.font=z+'px '+font;}
+ x.fillStyle=color;x.textAlign='center';x.fillText(text,540,y,maxWidth);
+}
+function memWrap(x,text,y,maxWidth,lineHeight,size,color,font='Arial',maxLines=3){
+ const words=(text||'').split(/\s+/).filter(Boolean);let line='',lines=[];
+ x.font=size+'px '+font;
+ for(const word of words){const test=line?line+' '+word:word;if(x.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
+ if(line)lines.push(line);
+ lines.slice(0,maxLines).forEach(t=>{x.fillStyle=color;x.textAlign='center';x.font=size+'px '+font;x.fillText(t,540,y,maxWidth);y+=lineHeight;});
+ return y;
+}
+function drawMemorialSimple(){
+ const c=document.getElementById('memorialSimpleCanvas');if(!c)return;
+ const x=memBase(c,memVal('memSimpleHeading')||'In Loving Memory');
+ memPhoto(x,memorialSimplePortrait,540,625,610,570);
+ memFitText(x,memVal('memSimpleName')||'Name of Deceased',1000,58,920,'#fff7e9');
+ x.strokeStyle='#f1d28b';x.lineWidth=3;x.beginPath();x.moveTo(190,1050);x.lineTo(890,1050);x.stroke();
+ x.fillStyle='#f3d895';x.font='600 22px Arial';x.fillText('CALLED HOME',540,1100);
+ memFitText(x,memVal('memSimplePassing')||'Date of Passing',1160,40,850,'#fff7e9','Georgia');
+ memFitText(x,'AGED '+(memVal('memSimpleAge')||'—'),1225,31,850,'#f3d895','Arial');
+ x.fillStyle='#f3d895';x.font='italic 22px Georgia';x.fillText('Resting in the Lord',540,1290);
+}
+function drawMemorialFuneral(){
+ const c=document.getElementById('memorialFuneralCanvas');if(!c)return;
+ const x=memBase(c,memVal('memFuneralHeading')||'Called to Glory');
+ memPhoto(x,memorialFuneralPortrait,780,420,390,360);
+ x.textAlign='left';x.fillStyle='#f3d895';x.font='600 20px Arial';x.fillText('WITH DEEP SORROW, WE ANNOUNCE THE PASSING OF',105,320,570);
+ memFitText(x,memVal('memFuneralName')||'Name of Deceased',690,48,900,'#fff7e9');
+ const age=memVal('memFuneralAge');if(age)memFitText(x,'AGED '+age,735,25,850,'#f3d895','Arial');
+ const birth=memVal('memFuneralBirth'),passing=memVal('memFuneralPassing');
+ memFitText(x,[birth,passing].filter(Boolean).join('  ·  '),790,23,900,'#ead9b7','Arial');
+ x.strokeStyle='#e5c47e';x.lineWidth=3;x.beginPath();x.moveTo(95,835);x.lineTo(985,835);x.stroke();
+ const rows=[['FUNERAL ARRANGEMENTS',memVal('memFuneralDate')],['TIME',memVal('memFuneralTime')],['VENUE',memVal('memFuneralVenue')],['BURIAL / INTERMENT',memVal('memBurial')],['THANKSGIVING SERVICE',memVal('memThanksgiving')],['FAMILY / CHIEF MOURNERS',memVal('memFuneralFamily')],['CONTACT / ENQUIRIES',memVal('memContact')],['TRIBUTE',memVal('memTribute')]].filter(r=>r[1]);
+ let y=885;
+ rows.forEach(([label,value])=>{
+  if(y>1190)return;
+  x.fillStyle='#f3d895';x.font='700 17px Arial';x.textAlign='left';x.fillText(label,105,y,870);y+=27;
+  y=memWrap(x,value,y,860,25,20,'#fff7e9','Arial',2)+12;
+ });
+ x.fillStyle='#f3d895';x.font='italic 17px Georgia';x.textAlign='center';x.fillText('“I HAVE FOUGHT THE GOOD FIGHT, I HAVE FINISHED THE RACE, I HAVE KEPT THE FAITH.”',540,1280,900);
+ x.font='600 16px Arial';x.fillText('2 TIMOTHY 4:7',540,1310);
+}
 function memDownload(id,name,draw){draw();const c=document.getElementById(id);if(!c)return;const a=document.createElement('a');a.download=name;a.href=c.toDataURL('image/png');a.click();}
-function downloadMemorialSimple(){memDownload('memorialSimpleCanvas','Elder-John-Obese-Afari-Memorial.png',drawMemorialSimple);}
-function downloadMemorialFuneral(){memDownload('memorialFuneralCanvas','Elder-John-Obese-Afari-Funeral-Arrangements.png',drawMemorialFuneral);}
+function downloadMemorialSimple(){memDownload('memorialSimpleCanvas','NIC-Passing-Announcement.png',drawMemorialSimple);}
+function downloadMemorialFuneral(){memDownload('memorialFuneralCanvas','NIC-Funeral-Arrangements.png',drawMemorialFuneral);}
+document.addEventListener('DOMContentLoaded',()=>{drawMemorialSimple();drawMemorialFuneral();});
 
 </script>
 </body>
