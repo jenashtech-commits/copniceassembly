@@ -580,6 +580,7 @@ footer a:hover{color:var(--yellow-2)}
         <div class="hero-cta">
           <button class="btn btn-gold" onclick="go('donate')">💝 Give Online</button>
           <button class="btn btn-ghost" onclick="go('events')" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)">📅 Upcoming Events</button>
+          <button class="btn btn-ghost" onclick="go('reviews')" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)">💬 Leave Feedback</button>
         </div>
         <div class="hero-stats">
           <div class="s"><div class="n">3</div><div class="l">Weekly Services</div></div>
@@ -1474,7 +1475,7 @@ function renderProfile(){
   const initials=(session.name||'Member').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
   const safeName=String(session.name||'Member').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeEmail=String(session.email||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  card.innerHTML='<div class="profile-avatar">'+initials+'</div><h3>'+safeName+'</h3><p class="profile-meta">'+(safeEmail||'NIC Assembly member')+'<br>Account type: '+(isAdmin()?'Administrator':'Member')+'</p><button class="btn btn-ghost" onclick="logout()">Sign Out</button>';
+  card.innerHTML='<div class="profile-avatar">'+initials+'</div><h3>'+safeName+'</h3><p class="profile-meta">'+(safeEmail||'NIC Assembly member')+'<br>Account type: '+(isAdmin()?'Administrator':'Member')+'</p><button class="btn btn-primary" onclick="go(\'reviews\')">💬 Leave Feedback / Review</button> <button class="btn btn-ghost" onclick="logout()">Sign Out</button>';
 }
 
 /* ---------- ministries ---------- */
