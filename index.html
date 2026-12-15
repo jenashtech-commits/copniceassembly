@@ -497,7 +497,7 @@ footer a:hover{color:var(--yellow-2)}
 .profile-card h3{font-size:1.25rem;margin-bottom:5px}.profile-meta{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:18px}
 @media(max-width:767px){
   body.app-loaded{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
-  body.app-loaded .app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
+  body.app-loaded .app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
   .app-bottom-nav button{appearance:none;border:0;background:transparent;color:#727b9d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px 2px;font:600 .69rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;border-radius:12px;transition:color .18s,background .18s}
   .app-bottom-nav button .bn-icon{display:grid;place-items:center;width:42px;height:27px;border-radius:18px;font-size:1.35rem;line-height:1;color:inherit}
   .app-bottom-nav button.active{color:var(--blue);font-weight:800}
@@ -1028,6 +1028,7 @@ footer a:hover{color:var(--yellow-2)}
   <button type="button" data-bottom="officers" onclick="go('officers')" aria-label="Officers"><span class="bn-icon">♙</span><span>Officers</span></button>
   <button type="button" data-bottom="media" onclick="go('media')" aria-label="Media"><span class="bn-icon">♫</span><span>Media</span></button>
   <button type="button" data-bottom="profile" onclick="go('profile')" aria-label="Profile"><span class="bn-icon">☻</span><span>Profile</span></button>
+  <button type="button" data-bottom="reviews" onclick="go('reviews')" aria-label="Visitor Feedback"><span class="bn-icon">💬</span><span>Feedback</span></button>
   <button type="button" data-bottom="home" onclick="go('home')" aria-label="Home" class="active"><span class="bn-icon">⌂</span><span>Home</span></button>
 </nav>
 
