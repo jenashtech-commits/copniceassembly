@@ -514,7 +514,7 @@ footer a:hover{color:var(--yellow-2)}
 .review-form label{display:block;font-weight:700;margin:14px 0 7px}.review-form input,.review-form textarea,.review-form select{width:100%;padding:13px 14px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--bg,#fff);color:var(--text,inherit);font:inherit}.review-form textarea{min-height:115px;resize:vertical}
 .review-audio-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}.review-audio-tools button{border:0;border-radius:12px;padding:11px 15px;font-weight:700;cursor:pointer}.review-record{background:#fee2e2;color:#991b1b}.review-stop{background:#e5e7eb;color:#111827}.review-note{font-size:.84rem;color:var(--muted);margin-top:8px}.review-list{max-width:1000px;margin:38px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.review-card{background:var(--card,#fff);border:1px solid var(--line,rgba(0,0,0,.1));border-radius:18px;padding:20px}.review-stars{color:#d69e28;letter-spacing:2px;font-size:1.05rem}.review-card p{line-height:1.65;white-space:pre-wrap}.review-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.review-admin-actions button{border:0;border-radius:9px;padding:9px 12px;cursor:pointer;font-weight:700}.review-approve{background:#dcfce7;color:#166534}.review-reject{background:#fee2e2;color:#991b1b}.review-pending{color:#9a6700;font-size:.8rem;font-weight:700}.review-honeypot{position:absolute;left:-10000px;opacity:0}
 
-</style>
+.review-card{border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}.review-card input,.review-card textarea,#view-reviews input,#view-reviews textarea{display:block;width:100%;padding:12px;margin:7px 0 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:inherit}.review-stars{display:flex;gap:8px;margin:10px 0}.review-stars button{border:0;background:transparent;font-size:30px;color:#c6cbd5}.review-stars button.selected{color:#e6ae36}.review-item-stars{color:#e6ae36}.review-item-head{display:flex;justify-content:space-between}.review-audio{width:100%;margin-top:10px}.review-tabs{display:flex;gap:8px;flex-wrap:wrap}.review-tabs button{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:inherit}.review-honeypot{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}</style>
 
 </head>
 <body>
@@ -559,6 +559,7 @@ footer a:hover{color:var(--yellow-2)}
       <a onclick="go('media')" data-v="media">Media</a>
       <a onclick="go('assistant')" data-v="assistant">✨ Assistant</a>
       <a onclick="go('birthday')" data-v="birthday" id="birthdayLink" style="display:none">Birthday Card</a>
+      <a onclick="go('reviews')" data-v="reviews">Reviews</a>
       <a onclick="go('contact')" data-v="contact">Contact</a>
       <a onclick="go('reviews')" data-v="reviews">Visitor Reviews</a>
       <a onclick="go('admin')" data-v="admin" id="adminLink" style="display:none">Admin <span class="admin-tag">staff</span></a>
@@ -924,6 +925,7 @@ footer a:hover{color:var(--yellow-2)}
   </div>
 </section>
 
+<section class="view" id="view-reviews"><div class="section"><span class="kicker">Your Voice Matters</span><h2 class="sec-title">Visitor Reviews & Feedback</h2><p class="sec-sub">Share your experience with NIC Assembly. No account is needed.</p><div class="review-card"><form id="visitorReviewForm" onsubmit="submitVisitorReview(event)"><label>Your name</label><input id="reviewName" required maxlength="80" autocomplete="name" placeholder="Your name"><label>Email (optional)</label><input id="reviewEmail" type="email" maxlength="254" placeholder="Email (optional)"><label>Rating</label><div id="visitorRatingStars" class="review-stars"><button type="button" onclick="setVisitorRating(1)">★</button><button type="button" onclick="setVisitorRating(2)">★</button><button type="button" onclick="setVisitorRating(3)">★</button><button type="button" onclick="setVisitorRating(4)">★</button><button type="button" onclick="setVisitorRating(5)">★</button></div><label>Your comment</label><textarea id="reviewComment" maxlength="2000" placeholder="Tell us about your experience"></textarea><div class="review-card"><b>Voice note (optional)</b><p class="sec-sub">Record up to 2 minutes. Maximum 2 MB.</p><button class="btn btn-primary" type="button" id="reviewRecordBtn" onclick="startVisitorRecording()">Start recording</button> <button class="btn btn-ghost" type="button" id="reviewStopBtn" onclick="stopVisitorRecording()" disabled>Stop</button><span id="reviewRecordStatus">No voice note recorded</span><audio id="reviewAudioPreview" controls hidden class="review-audio"></audio><button type="button" id="reviewClearAudio" onclick="clearVisitorRecording()" hidden>Remove voice note</button></div><div class="review-honeypot"><input id="reviewWebsite" tabindex="-1" autocomplete="off"></div><button class="btn btn-primary" id="reviewSubmitBtn" type="submit">Submit review</button><p id="reviewSubmitMessage" aria-live="polite"></p></form></div><h3>What visitors are saying</h3><p class="sec-sub">Only approved reviews are displayed.</p><div id="publicVisitorReviews">Loading reviews…</div></div></section>
 <!-- ============ CONTACT ============ -->
 <section class="view" id="view-contact">
   <div class="section">
@@ -1011,6 +1013,7 @@ footer a:hover{color:var(--yellow-2)}
       <div class="card" style="cursor:pointer" onclick="openFlyerModal()"><div class="ic">＋</div><h3>Publish a Flyer</h3><p>Upload posters, programmes & announcements for the Assembly.</p></div>
       <div class="card" style="cursor:pointer" onclick="openEventModal()"><div class="ic">📌</div><h3>Schedule an Event</h3><p>Add a new event to the calendar and events page.</p></div>
     </div>
+<div class="review-card" style="margin-top:30px"><h3>Visitor Reviews & Voice Notes</h3><p class="sec-sub">Approve reviews before they appear publicly.</p><div class="review-tabs"><button type="button" data-review-filter="pending" onclick="setAdminReviewFilter('pending')">Pending</button><button type="button" data-review-filter="approved" onclick="setAdminReviewFilter('approved')">Approved</button><button type="button" data-review-filter="rejected" onclick="setAdminReviewFilter('rejected')">Rejected</button></div><div id="adminVisitorReviews"></div></div>
     <h3 style="margin-top:36px;margin-bottom:14px">Recent Giving</h3>
     <div id="adminDonations"></div>
     <div style="margin-top:40px">
