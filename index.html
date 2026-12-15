@@ -1791,6 +1791,7 @@ function renderEvents(){
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="btn btn-ghost" onclick="rsvp('${esc(e.title).replace(/'/g,'')}')">RSVP</button>
+        <button class="btn btn-primary" onclick="shareEvent('${encodeURIComponent(String(e.id))}')" title="Share programme picture with website link">↗ Share</button>
         ${isAdmin()?`<button title="Delete event" onclick="deleteEvent('${e.id}')" style="width:42px;height:42px;border-radius:11px;background:#fee2e2;color:#dc2626;font-size:1.05rem;border:1.5px solid #fecaca">🗑</button>`:''}
       </div>
     </div>`;
@@ -1848,14 +1849,9 @@ function renderFlyers(){
   document.getElementById('homeFlyers').innerHTML=[...DB.flyers].sort((a,b)=>(b.date||0)-(a.date||0)).slice(0,3).map(flyerCard).join('');
 }
 function flyerCard(f){
-  const img=f.img?`<img src="${f.img}">`:
-    `<div style="width:100%;height:100%;background:${flyGrads[f.grad]||flyGrads.a};display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;gap:14px">
-       <img src="${LOGO}" style="width:80px;height:80px;background:#fff;border-radius:50%;padding:6px">
-       <div style="font-family:'Bricolage Grotesque';font-weight:800;font-size:1.15rem;line-height:1.2">${esc(f.title)}</div>
-       <div style="font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:#ffd84d;font-weight:800">${esc(f.type)}</div>
-     </div>`;
-  const del=isAdmin()?`<button title="Delete flyer" onclick="deleteFlyer('${f.id}')" style="position:absolute;top:10px;right:10px;z-index:3;width:36px;height:36px;border-radius:11px;background:rgba(220,38,38,.94);color:#fff;font-size:1rem;box-shadow:0 6px 14px -4px rgba(0,0,0,.45)">🗑</button>`:'';
-  return `<div class="flyer" style="position:relative">${del}<div class="img">${img}</div><div class="cap"><span class="tag">${esc(f.type)}</span><h4 style="margin-top:6px">${esc(f.title)}</h4><p>${esc(f.cap||'')}</p></div></div>`;
+  const img=f.img?`<img src="${f.img}">`:`<div style="width:100%;height:100%;background:${flyGrads[f.grad]||flyGrads.a};display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;gap:14px"><img src="${LOGO}" style="width:80px;height:80px;background:#fff;border-radius:50%;padding:6px"><div style="font-family:'Bricolage Grotesque';font-weight:800;font-size:1.15rem;line-height:1.2">${esc(f.title)}</div><div style="font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:#ffd84d;font-weight:800">${esc(f.type)}</div></div>`;
+  const del=isAdmin()?`<button title="Delete flyer" onclick="deleteFlyer('${f.id}')" style="position:absolute;top:10px;right:10px;z-index:3;width:36px;height:36px;border-radius:11px;background:rgba(220,38,38,.94);color:#fff;font-size:1rem">🗑</button>`:'';
+  return `<div class="flyer" style="position:relative">${del}<div class="img">${img}</div><div class="cap"><span class="tag">${esc(f.type)}</span><h4 style="margin-top:6px">${esc(f.title)}</h4><p>${esc(f.cap||'')}</p><button class="btn btn-primary" onclick="shareFlyer('${encodeURIComponent(String(f.id))}')" style="width:100%;margin-top:9px;padding:10px">↗ Share picture + website link</button></div></div>`;
 }
 function filterFlyers(t,btn){ flyerFilter=t; document.querySelectorAll('#flyerTabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderFlyers(); }
 function openFlyerModal(){ if(!isAdmin()){toast('Staff access required','err');return;} flyerImgData=null; flyerFile=null; document.getElementById('flDrop').innerHTML='🖼️ Tap to upload flyer image'; openModal('flyerModal'); }
@@ -2738,6 +2734,47 @@ init();
 </script>
 <script>
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); }); }
+
+/* Share flyer, programme and announcement pictures with a website link */
+const NIC_PUBLIC_URL='https://www.copnicassembly.org/';
+function nicShareCanvas(title,subtitle,details,kind){
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#122966');g.addColorStop(.55,'#172345');g.addColorStop(1,'#080e20');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+ const glow=x.createRadialGradient(140,120,5,140,120,800);glow.addColorStop(0,'rgba(235,185,75,.4)');glow.addColorStop(1,'rgba(235,185,75,0)');x.fillStyle=glow;x.fillRect(0,0,1080,1350);
+ x.strokeStyle='#e8c97e';x.lineWidth=5;x.strokeRect(34,34,1012,1282);x.textAlign='center';
+ x.fillStyle='#f2d891';x.font='bold 28px Arial';x.fillText('THE CHURCH OF PENTECOST',540,112);x.fillStyle='#fff';x.font='bold 23px Arial';x.fillText('NIC ASSEMBLY',540,157);
+ x.fillStyle='#f2d891';x.font='bold 26px Arial';x.fillText(String(kind||'ANNOUNCEMENT').toUpperCase(),540,255);
+ const wrap=(txt,max,font)=>{x.font=font;let out=[],line='';String(txt||'').split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(x.measureText(t).width>max&&line){out.push(line);line=w;}else line=t;});if(line)out.push(line);return out;};
+ x.fillStyle='#fff';x.font='bold 62px Georgia';let y=390;wrap(title||'NIC Assembly Update',900,'bold 62px Georgia').slice(0,3).forEach(v=>{x.fillText(v,540,y,930);y+=82;});
+ x.strokeStyle='#e8c97e';x.lineWidth=3;x.beginPath();x.moveTo(170,y+8);x.lineTo(910,y+8);x.stroke();
+ x.fillStyle='#f8edcf';y+=95;wrap(subtitle,850,'32px Arial').slice(0,3).forEach(v=>{x.font='32px Arial';x.fillText(v,540,y);y+=48;});
+ x.fillStyle='#fff';wrap(details,850,'26px Arial').slice(0,7).forEach(v=>{x.font='26px Arial';x.fillText(v,540,y+25);y+=43;});
+ x.fillStyle='#f2d891';x.font='bold 27px Arial';x.fillText('VISIT OUR WEBSITE',540,1195);x.fillStyle='#fff';x.font='bold 31px Arial';x.fillText('www.copnicassembly.org',540,1245);x.fillStyle='#e8d8b5';x.font='21px Arial';x.fillText('Worship. Fellowship. Win Souls.',540,1290);return c;
+}
+function nicCanvasFile(canvas,name){return new Promise(resolve=>canvas.toBlob(b=>resolve(b?new File([b],name,{type:'image/png'}):null),'image/png'));}
+async function nicShareFile(file,title,description){
+ const text=(description||title||'NIC Assembly update')+'\n\nVisit NIC Assembly: '+NIC_PUBLIC_URL;
+ if(navigator.share){
+  const payload={title:title||'NIC Assembly',text,url:NIC_PUBLIC_URL};
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]}))payload.files=[file];
+  try{await navigator.share(payload);return;}catch(err){if(err&&err.name==='AbortError')return;}
+ }
+ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
+}
+async function shareFlyer(encodedId){
+ const f=DB.flyers.find(v=>String(v.id)===decodeURIComponent(encodedId));if(!f){toast('Flyer not found','err');return;}
+ let file=null;
+ if(f.img){try{const r=await fetch(f.img,{mode:'cors'});if(!r.ok)throw Error('Image unavailable');const blob=await r.blob();file=new File([blob],'NIC-Assembly-Flyer.'+((blob.type.split('/')[1]||'jpg').replace('jpeg','jpg')),{type:blob.type||'image/jpeg'});}catch(e){}}
+ if(!file)file=await nicCanvasFile(nicShareCanvas(f.title,f.cap||'','',f.type||'Flyer'),'NIC-Assembly-Flyer.png');
+ await nicShareFile(file,f.title,(f.type||'Flyer')+': '+f.title+(f.cap?' — '+f.cap:''));
+}
+async function shareEvent(encodedId){
+ const e=DB.events.find(v=>String(v.id)===decodeURIComponent(encodedId));if(!e){toast('Programme not found','err');return;}
+ const d=e.date?new Date(e.date+'T00:00'):null;const dateText=d&&!isNaN(d)?d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}):'';
+ const details=[dateText,e.time,e.loc].filter(Boolean).join(' · ');
+ const file=await nicCanvasFile(nicShareCanvas(e.title,details,e.cat||'NIC Assembly programme','Programme / Event'),'NIC-Assembly-Programme.png');
+ await nicShareFile(file,e.title,'NIC Assembly programme: '+e.title+(details?' — '+details:''));
+}
 
 /* NIC Assembly memorial flyer studio — two fully independent editors */
 let memorialSimplePortrait=null, memorialFuneralPortrait=null;
