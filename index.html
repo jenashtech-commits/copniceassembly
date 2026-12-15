@@ -1645,8 +1645,8 @@ function renderAuth(){
   const homeAuth=document.getElementById('homeAuthAction');
   if(homeAuth){
     homeAuth.innerHTML=session
-      ? '<button class="btn btn-gold" onclick="go(\\'profile\\')">👤 My Account</button><button class="btn btn-ghost" onclick="logout()" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.35)">↪ Logout</button>'
-      : '<button class="btn btn-gold" onclick="openAuth(\\'login\\')">🔐 Login</button><button class="btn btn-ghost" onclick="openAuth(\\'signup\\')" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.35)">Create Account</button>';
+      ? '<button class="btn btn-gold" onclick="go(\'profile\')">👤 My Account</button><button class="btn btn-ghost" onclick="logout()" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.35)">↪ Logout</button>'
+      : '<button class="btn btn-gold" onclick="openAuth(\'login\')">🔐 Login</button><button class="btn btn-ghost" onclick="openAuth(\'signup\')" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.35)">Create Account</button>';
   }
   const admin=isAdmin();
   document.getElementById('adminLink').style.display=admin?'inline-flex':'none';
