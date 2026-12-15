@@ -2812,14 +2812,29 @@ function renderAppViews(){
   showModeBadge();
 }
 async function init(){
-  document.getElementById('year').textContent=new Date().getFullYear();
-
-  // Show the page shell immediately; remote services must not hold the whole site hostage.
-  renderAppViews();
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    document.getElementById('loader').classList.add('gone');
+  const loader=document.getElementById('loader');
+  const releaseLoader=()=>{
+    if(loader) loader.classList.add('gone');
     document.body.classList.add('app-loaded');
-  }));
+  };
+
+  // Release the full-screen loader independently of rendering or remote services.
+  // A rendering error must never leave visitors trapped on the splash screen.
+  if(window.requestAnimationFrame){
+    requestAnimationFrame(()=>requestAnimationFrame(releaseLoader));
+  }else{
+    setTimeout(releaseLoader,250);
+  }
+  setTimeout(releaseLoader,1800);
+
+  try{
+    const year=document.getElementById('year');
+    if(year) year.textContent=new Date().getFullYear();
+    renderAppViews();
+  }catch(renderError){
+    console.error('NIC initial render failed:',renderError);
+    releaseLoader();
+  }
 
   if(!LIVE && !session){
     try{ const em=await store.get('nic_sess'); if(em){ const u=demoUsers.find(x=>x.email===em); if(u) session=u; } }catch(e){}
