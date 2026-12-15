@@ -936,7 +936,7 @@ footer a:hover{color:var(--yellow-2)}
       <div class="field"><label>Date of passing</label><input id="memSimplePassing" value="28 July 2026"></div>
       <div class="field"><label>Age at passing</label><input id="memSimpleAge" value="62 years"></div>
      </div>
-     <canvas id="memorialSimpleCanvas" width="1080" height="1350"></canvas>
+     <canvas id="memorialSimpleCanvas" width="1536" height="2048"></canvas>
      <button class="btn btn-primary" onclick="drawMemorialSimple()">Preview Simple Design</button>
      <button class="btn btn-outline" onclick="downloadMemorialSimple()">Download Simple Flyer · HD</button><button class="btn btn-primary" onclick="shareMemorial('simple')">↗ Share picture + website link</button>
     </div>
@@ -954,11 +954,16 @@ footer a:hover{color:var(--yellow-2)}
       <div class="field memorial-wide"><label>Venue / location</label><input id="memFuneralVenue" placeholder="Church / funeral grounds and location"></div>
       <div class="field"><label>Burial / interment details</label><input id="memBurial" placeholder="Optional details"></div>
       <div class="field"><label>Thanksgiving service</label><input id="memThanksgiving" placeholder="Date, time and venue (optional)"></div>
-      <div class="field memorial-wide"><label>Family details / chief mourners</label><textarea id="memFuneralFamily" rows="3" placeholder="Family names and details (optional)"></textarea></div>
+      <div class="field memorial-wide"><label>Chief mourners</label><textarea id="memFuneralFamily" rows="2" placeholder="Chief mourners (optional)"></textarea></div>
+      <div class="field"><label>Widow</label><input id="memWidow" placeholder="Optional"></div>
+      <div class="field"><label>Children</label><input id="memChildren" placeholder="Optional"></div>
+      <div class="field memorial-wide"><label>Brothers and sisters</label><input id="memSiblings" placeholder="Optional"></div>
+      <div class="field"><label>Cousins</label><input id="memCousins" placeholder="Optional"></div>
+      <div class="field"><label>Grandchildren</label><input id="memGrandchildren" placeholder="Optional"></div>
       <div class="field memorial-wide"><label>Contact / enquiries</label><input id="memContact" placeholder="Contact person and phone (optional)"></div>
       <div class="field memorial-wide"><label>Family / church tribute (optional)</label><textarea id="memTribute" rows="3" placeholder="A short tribute or announcement message"></textarea></div>
      </div>
-     <canvas id="memorialFuneralCanvas" width="1080" height="1350"></canvas>
+     <canvas id="memorialFuneralCanvas" width="1536" height="2048"></canvas>
      <button class="btn btn-primary" onclick="drawMemorialFuneral()">Preview Funeral Design</button>
      <button class="btn btn-outline" onclick="downloadMemorialFuneral()">Download Funeral Flyer · HD</button><button class="btn btn-primary" onclick="shareMemorial('funeral')">↗ Share picture + website link</button>
     </div>
@@ -2838,44 +2843,84 @@ function memWrap(x,text,y,maxWidth,lineHeight,size,color,font='Arial',maxLines=3
  lines.slice(0,maxLines).forEach(t=>{x.fillStyle=color;x.textAlign='center';x.font=size+'px '+font;x.fillText(t,540,y,maxWidth);y+=lineHeight;});
  return y;
 }
+// The uploaded 3:4 artwork is the actual flyer background. Keep its original layout
+// and replace only the grey portrait placeholders and editable text areas.
+const MEM_TEMPLATE_1='/images/memorial/nic-memorial-template-01.jpg';
+const MEM_TEMPLATE_2='/images/memorial/nic-memorial-template-02.jpg';
+let memTemplate1=null,memTemplate2=null;
+function memLoadTemplate(src,done){
+ const im=new Image();im.onload=()=>done(im);im.onerror=()=>toast('Memorial template could not be loaded','err');im.src=src;
+}
+memLoadTemplate(MEM_TEMPLATE_1,im=>{memTemplate1=im;drawMemorialSimple();});
+memLoadTemplate(MEM_TEMPLATE_2,im=>{memTemplate2=im;drawMemorialFuneral();});
+function memCanvasBase(canvas,template){
+ const x=canvas.getContext('2d');canvas.width=1536;canvas.height=2048;
+ x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,768,1024);
+ if(template)x.drawImage(template,0,0,768,1024);
+ return x;
+}
+function memText(x,text,cx,cy,maxWidth,size,color,weight='700',align='center'){
+ if(!text)return;x.save();x.textAlign=align;x.textBaseline='middle';x.fillStyle=color;
+ let z=size;x.font=weight+' '+z+'px Arial';
+ while(x.measureText(text).width>maxWidth&&z>13){z-=1;x.font=weight+' '+z+'px Arial';}
+ x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=2;x.fillText(text,cx,cy,maxWidth);x.restore();
+}
+function memPhotoShape(x,img,kind){
+ if(!img||!img.complete||!img.naturalWidth)return;
+ x.save();x.beginPath();
+ if(kind==='simple'){
+  x.moveTo(0,1024);x.lineTo(0,500);x.bezierCurveTo(50,470,130,445,185,410);
+  x.bezierCurveTo(170,370,155,330,155,285);x.bezierCurveTo(130,250,145,205,155,180);
+  x.bezierCurveTo(160,115,215,80,285,80);x.bezierCurveTo(365,80,415,130,415,215);
+  x.bezierCurveTo(435,250,425,285,410,310);x.bezierCurveTo(410,355,390,390,375,420);
+  x.bezierCurveTo(420,455,490,470,510,500);x.lineTo(510,600);x.lineTo(0,600);x.closePath();
+ }else{
+  x.moveTo(435,0);x.lineTo(768,0);x.lineTo(768,560);x.lineTo(420,560);
+  x.bezierCurveTo(470,500,500,450,505,400);x.bezierCurveTo(465,365,445,315,445,260);
+  x.bezierCurveTo(420,220,430,160,440,125);x.bezierCurveTo(440,55,490,18,565,18);
+  x.bezierCurveTo(640,18,700,65,705,145);x.bezierCurveTo(725,200,710,245,700,275);
+  x.bezierCurveTo(700,350,675,405,650,435);x.lineTo(768,500);x.lineTo(768,560);x.closePath();
+ }
+ x.clip();
+ const scale=Math.max(510/img.naturalWidth,600/img.naturalHeight);
+ const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+ if(kind==='simple')x.drawImage(img,(510-w)/2,(600-h)/2,w,h);
+ else x.drawImage(img,435+(333-w)/2,(560-h)/2,w,h);
+ x.restore();
+}
+function memWrapLines(x,text,x0,y0,width,lineHeight,maxLines,size,color){
+ if(!text)return;const words=text.split(/\s+/);let line='',n=0;x.save();x.textAlign='left';x.textBaseline='middle';x.fillStyle=color;x.font='600 '+size+'px Arial';
+ for(const word of words){const test=line?line+' '+word:word;if(x.measureText(test).width>width&&line){x.fillText(line,x0,y0+n*lineHeight,width);n++;line=word;if(n>=maxLines)break;}else line=test;}
+ if(n<maxLines&&line)x.fillText(line,x0,y0+n*lineHeight,width);x.restore();
+}
 function drawMemorialSimple(){
  const c=document.getElementById('memorialSimpleCanvas');if(!c)return;
- const x=memBase(c,memVal('memSimpleHeading')||'In Loving Memory');
- // Large vertical portrait window on the left, with announcement details on the right.
- memPhoto(x,memorialSimplePortrait,315,665,390,610);
- x.textAlign='center';x.fillStyle='#f3d895';x.font='600 21px Arial';
- x.fillText('OF THE LATE',790,390);
- memFitText(x,memVal('memSimpleName')||'Name of Deceased',790,55,590,'#fff7e9');
- x.strokeStyle='#f1d28b';x.lineWidth=3;x.beginPath();x.moveTo(565,790);x.lineTo(1015,790);x.stroke();
- x.fillStyle='#f3d895';x.font='700 22px Arial';x.fillText('CALLED HOME',790,855);
- memFitText(x,memVal('memSimplePassing')||'Date of Passing',925,35,590,'#fff7e9','Georgia');
- x.beginPath();x.arc(790,1080,105,0,Math.PI*2);x.fillStyle='#8e211b';x.fill();x.lineWidth=5;x.strokeStyle='#f3d895';x.stroke();
- x.fillStyle='#f3d895';x.font='700 20px Arial';x.fillText('AGED',790,1060);
- memFitText(x,memVal('memSimpleAge')||'—',790,37,160,'#fff7e9','Arial');
- x.fillStyle='#f7dfaa';x.font='italic 22px Georgia';x.fillText('Resting in the Lord',790,1265);
+ const x=memCanvasBase(c,memTemplate1);if(!memTemplate1)return;
+ memPhotoShape(x,memorialSimplePortrait,'simple');
+ // The small tilted portrait inset is part of the supplied template.
+ if(memorialSimplePortrait){x.save();x.translate(610,430);x.rotate(.13);x.beginPath();x.rect(-91,-125,182,250);x.clip();x.drawImage(memorialSimplePortrait,-91,-125,182,250);x.restore();}
+ memText(x,memVal('memSimpleName')||'Name of Deceased',280,720,405,34,'#5b2a0b','700');
+ memText(x,memVal('memSimpleAge')||'Age',600,725,135,27,'#fff0c8','700');
+ memText(x,memVal('memSimplePassing')||'Date of Passing',270,885,205,17,'#5b2a0b','700');
+ // The right-hand location capsule is intentionally left blank: this design asks
+ // only for the passing date and age, not an unrequested venue.
 }
 function drawMemorialFuneral(){
  const c=document.getElementById('memorialFuneralCanvas');if(!c)return;
- const x=memBase(c,memVal('memFuneralHeading')||'Called to Glory');
- // Tall right-hand portrait frame, with the details kept in a separate lower panel.
- memPhoto(x,memorialFuneralPortrait,805,435,390,540);
- x.textAlign='left';x.fillStyle='#f3d895';x.font='600 19px Arial';
- x.fillText('WITH DEEP SORROW, WE ANNOUNCE THE PASSING OF',90,310,630);
- memFitText(x,memVal('memFuneralName')||'Name of Deceased',540,48,900,'#fff7e9');
- const age=memVal('memFuneralAge');if(age)memFitText(x,'AGED '+age,600,24,850,'#f3d895','Arial');
- const birth=memVal('memFuneralBirth'),passing=memVal('memFuneralPassing');
- memFitText(x,[birth,passing].filter(Boolean).join('  ·  '),650,22,900,'#ead9b7','Arial');
- x.fillStyle='#f3d895';x.fillRect(70,710,940,3);
- const rows=[['FUNERAL ARRANGEMENTS',memVal('memFuneralDate')],['TIME',memVal('memFuneralTime')],['VENUE',memVal('memFuneralVenue')],['BURIAL / INTERMENT',memVal('memBurial')],['THANKSGIVING SERVICE',memVal('memThanksgiving')],['FAMILY / CHIEF MOURNERS',memVal('memFuneralFamily')],['CONTACT / ENQUIRIES',memVal('memContact')],['TRIBUTE',memVal('memTribute')]].filter(r=>r[1]);
- let y=760;
- rows.forEach(([label,value])=>{
-  if(y>1195)return;
-  x.fillStyle='#f3d895';x.font='700 16px Arial';x.textAlign='left';x.fillText(label,95,y,870);y+=24;
-  y=memWrap(x,value,y,850,23,18,'#fff7e9','Arial',2)+9;
- });
- x.fillStyle='#f3d895';x.font='italic 16px Georgia';x.textAlign='center';
- x.fillText('“I HAVE FOUGHT THE GOOD FIGHT, I HAVE FINISHED THE RACE, I HAVE KEPT THE FAITH.”',540,1280,900);
- x.font='600 15px Arial';x.fillText('2 TIMOTHY 4:7',540,1310);
+ const x=memCanvasBase(c,memTemplate2);if(!memTemplate2)return;
+ memPhotoShape(x,memorialFuneralPortrait,'funeral');
+ // Cover the fixed sample age badge and write the deceased's actual age.
+ x.save();x.beginPath();x.arc(385,395,46,0,Math.PI*2);x.fillStyle='#57230f';x.fill();x.strokeStyle='#f7d887';x.lineWidth=3;x.stroke();x.restore();
+ memText(x,memVal('memFuneralAge')||'Age',385,395,72,17,'#fff0c8','700');
+ memText(x,memVal('memFuneralName')||'Name of Deceased',175,395,255,21,'#57230f','700');
+ const dates=[memVal('memFuneralBirth'),memVal('memFuneralPassing')].filter(Boolean).join('  |  ');
+ memText(x,dates,215,480,345,13,'#5b2a0b','700');
+ const family=[['CHIEF MOURNERS',memVal('memFuneralFamily')],['WIDOW',memVal('memWidow')],['CHILDREN',memVal('memChildren')],['BROTHERS AND SISTERS',memVal('memSiblings')],['COUSINS',memVal('memCousins')],['GRANDCHILDREN',memVal('memGrandchildren')]];
+ const ys=[620,698,766,834,902,970];
+ family.forEach(([label,value],i)=>{if(value)memWrapLines(x,value,43,ys[i],300,16,2,12,'#5a2b12');});
+ const arrangements=[['LAYING IN STATE', [memVal('memFuneralDate'),memVal('memFuneralTime'),memVal('memFuneralVenue')].filter(Boolean).join(' · ')],['BURIAL SERVICE',memVal('memBurial')],['THANKSGIVING SERVICE',memVal('memThanksgiving')]];
+ const ay=[650,724,800];
+ arrangements.forEach(([label,value],i)=>{if(value)memWrapLines(x,value,400,ay[i],315,17,2,12,'#3c1d0c');});
 }
 function memDownload(id,name,draw){draw();const c=document.getElementById(id);if(!c)return;const a=document.createElement('a');a.download=name;a.href=c.toDataURL('image/png');a.click();}
 function downloadMemorialSimple(){memDownload('memorialSimpleCanvas','NIC-Passing-Announcement.png',drawMemorialSimple);}
