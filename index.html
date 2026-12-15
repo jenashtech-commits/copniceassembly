@@ -521,12 +521,7 @@ footer a:hover{color:var(--yellow-2)}
   .app-bottom-nav button{font-size:.66rem}
 }
 </style>
-<style id="memorial-crop-style">
-.mem-crop-controls{display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:12px;align-items:center;padding:12px;background:#f7f8fc;border:1px solid #e3e7f5;border-radius:12px}
-.mem-crop-controls label{display:flex;flex-direction:column;gap:6px;font-size:.78rem;font-weight:700;color:#34416f}
-.mem-crop-controls input[type=range]{width:100%;accent-color:#1d3fc4}
-@media(max-width:650px){.mem-crop-controls{grid-template-columns:1fr 1fr}.mem-crop-controls button{grid-column:1/-1}}
-</style>
+
 </head>
 <body>
 
@@ -569,7 +564,6 @@ footer a:hover{color:var(--yellow-2)}
       <a onclick="go('gallery')" data-v="gallery">Gallery</a>
       <a onclick="go('media')" data-v="media">Media</a>
       <a onclick="go('assistant')" data-v="assistant">✨ Assistant</a>
-      <a onclick="go('memorial')" data-v="memorial">In Loving Memory</a>
       <a onclick="go('birthday')" data-v="birthday" id="birthdayLink" style="display:none">Birthday Card</a>
       <a onclick="go('contact')" data-v="contact">Contact</a>
       <a onclick="go('admin')" data-v="admin" id="adminLink" style="display:none">Admin <span class="admin-tag">staff</span></a>
@@ -925,64 +919,7 @@ footer a:hover{color:var(--yellow-2)}
 </section>
 
 
-<!-- ============ MEMORIAL ============ -->
-<section class="view" id="view-memorial">
- <div class="section memorial-section">
-  <span class="kicker">🕊️ In Loving Memory</span><h2 class="sec-title">Elder John Obese Afari</h2>
-  <p class="sec-sub">An Elder of The Church of Pentecost · NIC Assembly</p>
-  <div class="memorial-admin-tools" id="memorialAdminTools" style="display:none">
-   <div class="memorial-admin-head"><span class="kicker">ADMINISTRATOR · MEMORIAL STUDIO</span><h3>Two professional memorial designs</h3><p>Prepare a simple passing announcement and a separate full funeral-arrangements flyer. The date of birth is not displayed on the simple design.</p></div>
-   <div class="memorial-design-grid">
-    <div class="memorial-design-card">
-     <div class="memorial-design-heading"><span>DESIGN 01 · INDEPENDENT EDITOR</span><h3>Passing Announcement</h3><p>Only portrait, name, date of passing and age. No date of birth.</p></div>
-     <div class="memorial-form-grid">
-      <div class="field memorial-wide"><label>Portrait photograph — Design 01</label><input id="memSimplePortrait" type="file" accept="image/*"></div>
-      <div class="field memorial-wide"><label>Adjust portrait crop — Design 01</label><div class="mem-crop-controls"><label>Zoom <input id="memSimpleZoom" type="range" min="1" max="2.5" step=".05" value="1" oninput="updateMemCrop('simple')"></label><label>Horizontal <input id="memSimpleX" type="range" min="-100" max="100" value="0" oninput="updateMemCrop('simple')"></label><label>Vertical <input id="memSimpleY" type="range" min="-100" max="100" value="0" oninput="updateMemCrop('simple')"></label><button type="button" class="btn btn-outline" onclick="resetMemCrop('simple')">Reset crop</button></div></div>
-      <div class="field memorial-wide"><label>Memorial heading</label><input id="memSimpleHeading" value="In Loving Memory" placeholder="e.g. Called to Glory"></div>
-      <div class="field memorial-wide"><label>Name of deceased</label><input id="memSimpleName" value="Elder John Obese Afari"></div>
-      <div class="field"><label>Date of passing</label><input id="memSimplePassing" value="28 July 2026"></div>
-      <div class="field"><label>Age at passing</label><input id="memSimpleAge" value="62 years"></div>
-     </div>
-     <canvas id="memorialSimpleCanvas" width="1536" height="2048"></canvas>
-     <button class="btn btn-primary" onclick="drawMemorialSimple()">Preview Simple Design</button>
-     <button class="btn btn-outline" onclick="downloadMemorialSimple()">Download Simple Flyer · HD</button><button class="btn btn-primary" onclick="shareMemorial('simple')">↗ Share picture + website link</button>
-    </div>
-    <div class="memorial-design-card">
-     <div class="memorial-design-heading"><span>DESIGN 02 · INDEPENDENT EDITOR</span><h3>Full Funeral Arrangements</h3><p>Separate portrait, biography, family information and funeral programme details.</p></div>
-     <div class="memorial-form-grid">
-      <div class="field memorial-wide"><label>Portrait photograph — Design 02</label><input id="memFuneralPortrait" type="file" accept="image/*"></div>
-      <div class="field memorial-wide"><label>Adjust portrait crop — Design 02</label><div class="mem-crop-controls"><label>Zoom <input id="memFuneralZoom" type="range" min="1" max="2.5" step=".05" value="1" oninput="updateMemCrop('funeral')"></label><label>Horizontal <input id="memFuneralX" type="range" min="-100" max="100" value="0" oninput="updateMemCrop('funeral')"></label><label>Vertical <input id="memFuneralY" type="range" min="-100" max="100" value="0" oninput="updateMemCrop('funeral')"></label><button type="button" class="btn btn-outline" onclick="resetMemCrop('funeral')">Reset crop</button></div></div>
-      <div class="field memorial-wide"><label>Memorial heading</label><input id="memFuneralHeading" value="Called to Glory"></div>
-      <div class="field memorial-wide"><label>Name of deceased</label><input id="memFuneralName" value="Elder John Obese Afari"></div>
-      <div class="field"><label>Date of birth</label><input id="memFuneralBirth" value="6 April 1964"></div>
-      <div class="field"><label>Date of passing</label><input id="memFuneralPassing" value="28 July 2026"></div>
-      <div class="field"><label>Age at passing</label><input id="memFuneralAge" value="62 years"></div>
-      <div class="field"><label>Funeral date</label><input id="memFuneralDate" placeholder="e.g. Saturday, 17 January 2027"></div>
-      <div class="field"><label>Time</label><input id="memFuneralTime" placeholder="e.g. 8:00 a.m."></div>
-      <div class="field memorial-wide"><label>Venue / location</label><input id="memFuneralVenue" placeholder="Church / funeral grounds and location"></div>
-      <div class="field"><label>Burial / interment details</label><input id="memBurial" placeholder="Optional details"></div>
-      <div class="field"><label>Thanksgiving service</label><input id="memThanksgiving" placeholder="Date, time and venue (optional)"></div>
-      <div class="field memorial-wide"><label>Chief mourners</label><textarea id="memFuneralFamily" rows="2" placeholder="Chief mourners (optional)"></textarea></div>
-      <div class="field"><label>Widow</label><input id="memWidow" placeholder="Optional"></div>
-      <div class="field"><label>Children</label><input id="memChildren" placeholder="Optional"></div>
-      <div class="field memorial-wide"><label>Brothers and sisters</label><input id="memSiblings" placeholder="Optional"></div>
-      <div class="field"><label>Cousins</label><input id="memCousins" placeholder="Optional"></div>
-      <div class="field"><label>Grandchildren</label><input id="memGrandchildren" placeholder="Optional"></div>
-      <div class="field memorial-wide"><label>Contact / enquiries</label><input id="memContact" placeholder="Contact person and phone (optional)"></div>
-      <div class="field memorial-wide"><label>Family / church tribute (optional)</label><textarea id="memTribute" rows="3" placeholder="A short tribute or announcement message"></textarea></div>
-     </div>
-     <canvas id="memorialFuneralCanvas" width="1536" height="2048"></canvas>
-     <button class="btn btn-primary" onclick="drawMemorialFuneral()">Preview Funeral Design</button>
-     <button class="btn btn-outline" onclick="downloadMemorialFuneral()">Download Funeral Flyer · HD</button><button class="btn btn-primary" onclick="shareMemorial('funeral')">↗ Share picture + website link</button>
-    </div>
-   </div>
-   <p class="mem-help">Each design has its own editing fields and portrait upload. Changes made in one design will not change the other.</p>
-   <p class="mem-help">Only confirmed details should be entered. Empty arrangement fields are omitted from the final design.</p>
-  </div>
-  <div class="memorial-public-card"><span>THE CHURCH OF PENTECOST · NIC ASSEMBLY</span><h3>In Loving Memory</h3><h1>ELDER JOHN OBESE AFARI</h1><p>Born 6 April 1964 · Called Home 28 July 2026</p><small>“I have fought the good fight, I have finished the race, I have kept the faith.” — 2 Timothy 4:7</small></div>
- </div>
-</section>
-<!-- ============ PROFILE ============ -->
+
 <section class="view" id="view-profile">
   <div class="section profile-section">
     <span class="kicker">👤 My Account</span>
@@ -2745,7 +2682,7 @@ async function init(){
 init();
 
 </script>
-<script src="/memorial-background-removal.js"></script>
+
 <script>
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); }); }
 
@@ -2790,175 +2727,7 @@ async function shareEvent(encodedId){
  await nicShareFile(file,e.title,'NIC Assembly programme: '+e.title+(details?' — '+details:''));
 }
 
-/* NIC Assembly memorial flyer studio — two fully independent editors */
-let memorialSimplePortrait=null, memorialFuneralPortrait=null;
-const memCrop={simple:{zoom:1,x:0,y:0},funeral:{zoom:1,x:0,y:0}};
-function updateMemCrop(which){
- const p=which==='simple'?'memSimple':'memFuneral';
- memCrop[which]={zoom:Number(document.getElementById(p+'Zoom').value),x:Number(document.getElementById(p+'X').value)/100,y:Number(document.getElementById(p+'Y').value)/100};
- which==='simple'?drawMemorialSimple():drawMemorialFuneral();
-}
-function resetMemCrop(which){
- const p=which==='simple'?'memSimple':'memFuneral';
- ['Zoom','X','Y'].forEach((k,i)=>document.getElementById(p+k).value=[1,0,0][i]);
- updateMemCrop(which);
-}
-function memVal(id){return(document.getElementById(id)?.value||'').trim();}
-function loadMemPortrait(inputId,which){
- const input=document.getElementById(inputId);if(!input)return;
- input.addEventListener('change',async e=>{
-  const f=e.target.files&&e.target.files[0];if(!f)return;
-  if(!f.type.startsWith('image/')){toast('Choose an image file','err');return;}
-  if(f.size>20*1024*1024){toast('Choose an image under 20MB','err');input.value='';return;}
-  try{
-   toast('Removing portrait background… please wait','info');
-   const blob=await window.nicRemoveMemorialBackground(f);
-   const url=URL.createObjectURL(blob),im=new Image();
-   im.onload=()=>{if(which==='simple'){if(memorialSimplePortrait?.src?.startsWith('blob:'))URL.revokeObjectURL(memorialSimplePortrait.src);memorialSimplePortrait=im;drawMemorialSimple();}else{if(memorialFuneralPortrait?.src?.startsWith('blob:'))URL.revokeObjectURL(memorialFuneralPortrait.src);memorialFuneralPortrait=im;drawMemorialFuneral();}toast('Background removed. Adjust portrait size and position as needed.','ok');};
-   im.onerror=()=>{URL.revokeObjectURL(url);toast('Could not load the processed portrait','err');};
-   im.src=url;
-  }catch(err){console.error('Memorial background removal failed',err);toast('Background removal failed. Try a clear portrait with the person separated from the background.','err');}
- });
-}
-loadMemPortrait('memSimplePortrait','simple');
-loadMemPortrait('memFuneralPortrait','funeral');
-function memBase(c,heading){
- const x=c.getContext('2d'),W=c.width,H=c.height;
- const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#a84d18');g.addColorStop(.28,'#4b2115');g.addColorStop(.68,'#24110d');g.addColorStop(1,'#100a08');
- x.fillStyle=g;x.fillRect(0,0,W,H);
- const glow=x.createRadialGradient(W*.15,H*.12,10,W*.15,H*.12,760);glow.addColorStop(0,'rgba(255,177,58,.42)');glow.addColorStop(1,'rgba(255,177,58,0)');x.fillStyle=glow;x.fillRect(0,0,W,H);
- x.strokeStyle='#f1d28b';x.lineWidth=5;x.strokeRect(30,30,W-60,H-60);x.strokeStyle='rgba(255,231,177,.5)';x.lineWidth=2;x.strokeRect(48,48,W-96,H-96);
- x.textAlign='center';x.fillStyle='#f7dfaa';x.font='600 23px Arial';x.fillText('THE CHURCH OF PENTECOST  ·  NIC ASSEMBLY',W/2,98);
- x.fillStyle='#fff7e9';x.font='italic 58px Georgia';x.fillText(heading||'In Loving Memory',W/2,190,W-150);
- return x;
-}
-function memPhoto(x,img,cx,cy,w,h){
- // Fixed portrait window: cover-crop without stretching or leaving empty bars.
- x.save();
- x.shadowColor='rgba(0,0,0,.42)';x.shadowBlur=26;
- x.fillStyle='#f3d895';x.fillRect(cx-w/2-12,cy-h/2-12,w+24,h+24);
- x.restore();
- x.save();
- x.beginPath();
- if(x.roundRect)x.roundRect(cx-w/2,cy-h/2,w,h,7);else x.rect(cx-w/2,cy-h/2,w,h);
- x.clip();
- x.fillStyle='#3b302a';x.fillRect(cx-w/2,cy-h/2,w,h);
- if(img&&img.complete&&img.naturalWidth){
-  const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
-  const sw=w/scale,sh=h/scale;
-  // Keep the full face area in view for typical portrait uploads.
-  const sx=Math.max(0,(img.naturalWidth-sw)/2);
-  const sy=Math.max(0,(img.naturalHeight-sh)*0.30);
-  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  x.drawImage(img,sx,sy,Math.min(sw,img.naturalWidth-sx),Math.min(sh,img.naturalHeight-sy),cx-w/2,cy-h/2,w,h);
- }else{
-  x.fillStyle='#f3d895';x.font='90px Georgia';x.textAlign='center';x.fillText('✝',cx,cy+30);
- }
- x.restore();
- x.strokeStyle='#f3d895';x.lineWidth=5;x.strokeRect(cx-w/2,cy-h/2,w,h);
-}
-function memFitText(x,text,y,size,maxWidth,color,font='Georgia'){
- let z=size;x.font=z+'px '+font;while(x.measureText(text).width>maxWidth&&z>22){z-=2;x.font=z+'px '+font;}
- x.fillStyle=color;x.textAlign='center';x.fillText(text,540,y,maxWidth);
-}
-function memWrap(x,text,y,maxWidth,lineHeight,size,color,font='Arial',maxLines=3){
- const words=(text||'').split(/\s+/).filter(Boolean);let line='',lines=[];
- x.font=size+'px '+font;
- for(const word of words){const test=line?line+' '+word:word;if(x.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
- if(line)lines.push(line);
- lines.slice(0,maxLines).forEach(t=>{x.fillStyle=color;x.textAlign='center';x.font=size+'px '+font;x.fillText(t,540,y,maxWidth);y+=lineHeight;});
- return y;
-}
-// The uploaded 3:4 artwork is the actual flyer background. Keep its original layout
-// and replace only the grey portrait placeholders and editable text areas.
-const MEM_TEMPLATE_1='/images/memorial/nic-memorial-template-01.jpg';
-const MEM_TEMPLATE_2='/images/memorial/nic-memorial-template-02.jpg';
-let memTemplate1=null,memTemplate2=null;
-function memLoadTemplate(src,done){
- const im=new Image();im.onload=()=>done(im);im.onerror=()=>toast('Memorial template could not be loaded','err');im.src=src;
-}
-memLoadTemplate(MEM_TEMPLATE_1,im=>{memTemplate1=im;drawMemorialSimple();});
-memLoadTemplate(MEM_TEMPLATE_2,im=>{memTemplate2=im;drawMemorialFuneral();});
-function memCanvasBase(canvas,template){
- const x=canvas.getContext('2d');canvas.width=1536;canvas.height=2048;
- x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,768,1024);
- if(template)x.drawImage(template,0,0,768,1024);
- return x;
-}
-function memText(x,text,cx,cy,maxWidth,size,color,weight='700',align='center'){
- if(!text)return;x.save();x.textAlign=align;x.textBaseline='middle';x.fillStyle=color;
- let z=size;x.font=weight+' '+z+'px Arial';
- while(x.measureText(text).width>maxWidth&&z>13){z-=1;x.font=weight+' '+z+'px Arial';}
- x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=2;x.fillText(text,cx,cy,maxWidth);x.restore();
-}
-function memDrawCrop(x,img,which,dx,dy,dw,dh){
- const crop=memCrop[which]||{zoom:1,x:0,y:0};
- const scale=Math.max(dw/img.naturalWidth,dh/img.naturalHeight)*crop.zoom;
- const sw=Math.min(img.naturalWidth,dw/scale),sh=Math.min(img.naturalHeight,dh/scale);
- const sx=Math.max(0,img.naturalWidth-sw)*(.5+crop.x*.5);
- const sy=Math.max(0,img.naturalHeight-sh)*(.5+crop.y*.5);
- x.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);
-}
-function memPhotoShape(x,img,kind){
- // Portrait is a free, uncropped image layer: preserve its full aspect ratio.
- // The existing zoom and X/Y controls now resize and reposition the whole image.
- if(!img||!img.complete||!img.naturalWidth)return;
- const crop=memCrop[kind]||{zoom:1,x:0,y:0};
- const area=kind==='simple'?{x:18,y:92,w:470,h:470}:{x:445,y:22,w:305,h:510};
- const fit=Math.min(area.w/img.naturalWidth,area.h/img.naturalHeight);
- const scale=fit*Math.max(.25,Math.min(2.5,crop.zoom||1));
- const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
- const cx=area.x+area.w/2+(crop.x||0)*area.w*.42;
- const cy=area.y+area.h/2+(crop.y||0)*area.h*.42;
- x.save();
- x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
- x.drawImage(img,cx-w/2,cy-h/2,w,h);
- x.restore();
-}
-function memWrapLines(x,text,x0,y0,width,lineHeight,maxLines,size,color){
- if(!text)return;const words=text.split(/\s+/);let line='',n=0;x.save();x.textAlign='left';x.textBaseline='middle';x.fillStyle=color;x.font='600 '+size+'px Arial';
- for(const word of words){const test=line?line+' '+word:word;if(x.measureText(test).width>width&&line){x.fillText(line,x0,y0+n*lineHeight,width);n++;line=word;if(n>=maxLines)break;}else line=test;}
- if(n<maxLines&&line)x.fillText(line,x0,y0+n*lineHeight,width);x.restore();
-}
-function drawMemorialSimple(){
- const c=document.getElementById('memorialSimpleCanvas');if(!c)return;
- const x=memCanvasBase(c,memTemplate1);if(!memTemplate1)return;
- memPhotoShape(x,memorialSimplePortrait,'simple');
- // No duplicate inset portrait: the uploaded photo is placed freely as one image layer.
- memText(x,memVal('memSimpleName')||'Name of Deceased',280,720,405,34,'#5b2a0b','700');
- memText(x,memVal('memSimpleAge')||'Age',600,725,135,27,'#fff0c8','700');
- memText(x,memVal('memSimplePassing')||'Date of Passing',270,885,205,17,'#5b2a0b','700');
- // The right-hand location capsule is intentionally left blank: this design asks
- // only for the passing date and age, not an unrequested venue.
-}
-function drawMemorialFuneral(){
- const c=document.getElementById('memorialFuneralCanvas');if(!c)return;
- const x=memCanvasBase(c,memTemplate2);if(!memTemplate2)return;
- memPhotoShape(x,memorialFuneralPortrait,'funeral');
- // Cover the fixed sample age badge and write the deceased's actual age.
- x.save();x.beginPath();x.arc(385,395,49,0,Math.PI*2);x.fillStyle='#57230f';x.fill();x.strokeStyle='#f7d887';x.lineWidth=3;x.stroke();x.restore();
- memText(x,memVal('memFuneralAge')||'Age',385,395,86,21,'#fff0c8','700');
- memText(x,memVal('memFuneralName')||'Name of Deceased',175,395,255,21,'#57230f','700');
- const dates=[memVal('memFuneralBirth'),memVal('memFuneralPassing')].filter(Boolean).join('  |  ');
- memText(x,dates,215,480,345,13,'#5b2a0b','700');
- const family=[['CHIEF MOURNERS',memVal('memFuneralFamily')],['WIDOW',memVal('memWidow')],['CHILDREN',memVal('memChildren')],['BROTHERS AND SISTERS',memVal('memSiblings')],['COUSINS',memVal('memCousins')],['GRANDCHILDREN',memVal('memGrandchildren')]];
- const ys=[620,698,766,834,902,970];
- family.forEach(([label,value],i)=>{if(value)memWrapLines(x,value,43,ys[i],300,16,2,12,'#5a2b12');});
- const arrangements=[['LAYING IN STATE', [memVal('memFuneralDate'),memVal('memFuneralTime'),memVal('memFuneralVenue')].filter(Boolean).join(' · ')],['BURIAL SERVICE',memVal('memBurial')],['THANKSGIVING SERVICE',memVal('memThanksgiving')]];
- const ay=[650,724,800];
- arrangements.forEach(([label,value],i)=>{if(value)memWrapLines(x,value,400,ay[i],315,17,2,12,'#3c1d0c');});
-}
-function memDownload(id,name,draw){draw();const c=document.getElementById(id);if(!c)return;const a=document.createElement('a');a.download=name;a.href=c.toDataURL('image/png');a.click();}
-function downloadMemorialSimple(){memDownload('memorialSimpleCanvas','NIC-Passing-Announcement.png',drawMemorialSimple);}
-function downloadMemorialFuneral(){memDownload('memorialFuneralCanvas','NIC-Funeral-Arrangements.png',drawMemorialFuneral);}
-async function shareMemorial(which){
- const simple=which==='simple',draw=simple?drawMemorialSimple:drawMemorialFuneral;
- draw();const canvas=document.getElementById(simple?'memorialSimpleCanvas':'memorialFuneralCanvas');
- const file=await nicCanvasFile(canvas,simple?'NIC-Passing-Announcement.png':'NIC-Funeral-Arrangements.png');
- const name=simple?memVal('memSimpleName'):memVal('memFuneralName');
- await nicShareFile(file,name||'NIC Assembly Memorial', (simple?'Passing announcement: ':'Funeral arrangements: ')+(name||'NIC Assembly memorial'));
-}
-document.addEventListener('DOMContentLoaded',()=>{drawMemorialSimple();drawMemorialFuneral();});
+
 
 </script>
 </body>
