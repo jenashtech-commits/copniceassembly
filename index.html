@@ -100,17 +100,17 @@ input,select,textarea{font-family:inherit;font-size:1rem}
 /* ===== NAV ===== */
 header.nav{position:sticky;top:0;z-index:200;background:rgba(255,255,255,.82);
   backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.nav-inner{max-width:1240px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:18px}
-.brand{display:flex;align-items:center;gap:12px;cursor:pointer}
-.brand img{width:46px;height:46px}
-.brand .bt1{font-family:'Bricolage Grotesque';font-weight:800;font-size:1.02rem;line-height:1;color:var(--blue)}
+.nav-inner{width:100%;max-width:1800px;margin:0 auto;padding:12px clamp(14px,2vw,30px);display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+.brand{display:flex;align-items:center;gap:12px;cursor:pointer;flex:0 0 auto;min-width:0}
+.brand img{width:46px;height:46px;flex:0 0 46px}
+.brand .bt1{font-family:'Bricolage Grotesque';font-weight:800;font-size:1.02rem;line-height:1.12;color:var(--blue)}
 .brand .bt2{font-size:.66rem;letter-spacing:.28em;color:var(--yellow);font-weight:800;text-transform:uppercase}
-.nav-links{display:flex;gap:4px;margin-left:auto;align-items:center}
-.auth-area{display:flex;align-items:center;margin-left:14px;flex-shrink:0}
+.nav-links{display:flex;flex:1 1 900px;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:2px;margin-left:auto;align-items:center}
+.auth-area{display:flex;align-items:center;margin-left:0;flex:0 0 auto}
 .seg{display:flex;gap:8px;background:var(--bg);padding:6px;border-radius:14px;margin-bottom:16px}
 .seg-btn{flex:1;padding:11px;border-radius:10px;font-weight:700;font-size:.9rem;color:var(--muted)}
 .seg-btn.active{background:#fff;color:var(--blue);box-shadow:var(--shadow-sm)}
-.nav-links a{padding:9px 14px;border-radius:11px;font-weight:600;font-size:.92rem;color:var(--muted);transition:.2s}
+.nav-links a{padding:8px clamp(6px,.65vw,12px);border-radius:11px;font-weight:600;font-size:clamp(.78rem,.82vw,.92rem);line-height:1.2;white-space:normal;text-align:center;color:var(--muted);transition:.2s}
 .nav-links a:hover{color:var(--blue);background:var(--blue-soft)}
 .nav-links a.active{color:var(--blue);background:var(--blue-soft)}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;font-weight:700;font-size:.92rem;transition:transform .15s, box-shadow .2s, background .2s}
