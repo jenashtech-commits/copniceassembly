@@ -1148,6 +1148,21 @@ body[data-nic-mode="dark"] .btn-ghost{background:#172235;color:var(--ink);border
       <div class="card"><div class="ic">💝</div><h3 id="statGifts">0</h3><p>Gifts Received</p></div>
       <div class="card"><div class="ic">💰</div><h3 id="statTotal">₵0</h3><p>Total Given</p></div>
     </div>
+    <div class="section admin-overview" style="padding:28px 0 8px">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><span class="kicker">📊 Assembly at a glance</span><h3 style="font-size:1.45rem">Activity Overview</h3><p class="sec-sub" style="margin-top:6px">Live totals from the NIC Assembly records.</p></div>
+        <button class="btn btn-ghost" type="button" onclick="renderAdminOverview()">↻ Refresh statistics</button>
+      </div>
+      <div class="cards g3" style="margin-top:18px">
+        <div class="card"><div class="ic">👥</div><h3 id="overviewMembers">—</h3><p>Registered Members</p></div>
+        <div class="card"><div class="ic">🙏</div><h3 id="overviewPrayerRequests">—</h3><p>Prayer Requests</p></div>
+        <div class="card"><div class="ic">💬</div><h3 id="overviewPendingReviews">—</h3><p>Feedback Awaiting Review</p></div>
+        <div class="card"><div class="ic">🎙️</div><h3 id="overviewSermons">—</h3><p>Published Sermons</p></div>
+        <div class="card"><div class="ic">🎵</div><h3 id="overviewMedia">—</h3><p>Media Library Items</p></div>
+        <div class="card"><div class="ic">🔔</div><h3 id="overviewNotifications">—</h3><p>Published Notifications</p></div>
+      </div>
+      <p id="adminOverviewStatus" role="status" style="margin-top:10px;color:var(--muted);font-size:.82rem">Loading live statistics…</p>
+    </div>
     <div class="cards g2" style="margin-top:24px">
       <div class="card" style="cursor:pointer" onclick="openFlyerModal()"><div class="ic">＋</div><h3>Publish a Flyer</h3><p>Upload posters, programmes & announcements for the Assembly.</p></div>
       <div class="card" style="cursor:pointer" onclick="openEventModal()"><div class="ic">📌</div><h3>Schedule an Event</h3><p>Add a new event to the calendar and events page.</p></div>
@@ -2451,7 +2466,28 @@ async function deleteEvent(id){
 /* ============================================================
    ADMIN
    ============================================================ */
+async function renderAdminOverview(){
+  const ids=['overviewMembers','overviewPrayerRequests','overviewPendingReviews','overviewSermons','overviewMedia','overviewNotifications'];
+  const status=document.getElementById('adminOverviewStatus');
+  if(!isAdmin()){ids.forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='—';});if(status)status.textContent='Administrator access required.';return;}
+  if(!LIVE){if(status)status.textContent='Live statistics are available when connected to the Assembly database.';return;}
+  if(status)status.textContent='Refreshing live statistics…';
+  const count=async(query)=>{try{const r=await query;return r.error?null:(r.count??0);}catch(e){return null;}};
+  const [members,prayers,reviews,sermons,media,notifications]=await Promise.all([
+    count(sb.from('profiles').select('id',{count:'exact',head:true})),
+    count(sb.from('prayer_requests').select('id',{count:'exact',head:true})),
+    count(sb.from('visitor_reviews').select('id',{count:'exact',head:true}).eq('status','pending')),
+    count(sb.from('sermons').select('id',{count:'exact',head:true}).eq('published',true)),
+    count(sb.from('media').select('id',{count:'exact',head:true})),
+    count(sb.from('app_notifications').select('id',{count:'exact',head:true}))
+  ]);
+  const values=[members,prayers,reviews,sermons,media,notifications];
+  ids.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=values[i]===null?'—':values[i].toLocaleString();});
+  if(status)status.textContent=values.some(v=>v===null)?'Some statistics could not be loaded. Check administrator database permissions and refresh.':'Statistics updated just now.';
+}
+
 function renderAdmin(){
+  renderAdminOverview();
   renderPushAdminSettings();
   document.getElementById('statFlyers').textContent=DB.flyers.length;
   document.getElementById('statEvents').textContent=DB.events.length;
