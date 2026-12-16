@@ -77,6 +77,40 @@ export default async function handler(req, res) {
       }
     }
 
+    // Persist automatic event/flyer announcements in the public in-app inbox as well as sending push.
+    if (notificationKey) {
+      const category = url.includes('section=events') ? 'programme'
+        : /^new announcement/i.test(title) ? 'announcement' : 'flyer';
+      const inboxResponse = await fetch(
+        supabaseUrl.replace(/\/$/, '') + '/rest/v1/app_notifications',
+        {
+          method: 'POST',
+          headers: {
+            apikey: serviceKey,
+            Authorization: 'Bearer ' + serviceKey,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+          },
+          body: JSON.stringify({
+            notification_key: notificationKey,
+            title,
+            body: message,
+            url,
+            category,
+            created_by: user.id
+          })
+        }
+      );
+      if (!inboxResponse.ok) {
+        // Release the deduplication claim so a later retry can safely publish the inbox item.
+        await fetch(
+          supabaseUrl.replace(/\/$/, '') + '/rest/v1/push_notification_logs?notification_key=eq.' + encodeURIComponent(notificationKey),
+          { method: 'DELETE', headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey } }
+        ).catch(() => {});
+        throw new Error('Could not save the in-app notification.');
+      }
+    }
+
     const listResponse = await fetch(
       supabaseUrl.replace(/\/$/, '') + '/rest/v1/push_subscriptions?select=id,endpoint,subscription',
       { headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey } }
