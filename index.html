@@ -2530,6 +2530,7 @@ async function renderAdminOverview(){
 
 function renderAdmin(){
   renderAdminOverview();
+  renderAdminVisitorReviews();
   renderPushAdminSettings();
   document.getElementById('statFlyers').textContent=DB.flyers.length;
   document.getElementById('statEvents').textContent=DB.events.length;
