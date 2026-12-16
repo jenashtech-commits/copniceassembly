@@ -1554,6 +1554,99 @@ function toast(msg,type=''){
   clearTimeout(toastT); toastT=setTimeout(()=>t.className=t.className.replace('show','').trim(),3200);
 }
 
+
+/* ---------- member push notifications ---------- */
+let nicPushPromptShown=false;
+function nicBase64ToBytes(value){
+  const padding='='.repeat((4-value.length%4)%4);
+  const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(base64), output=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) output[i]=raw.charCodeAt(i);
+  return output;
+}
+async function nicPushConfig(){
+  const response=await fetch('/api/push-config',{cache:'no-store'});
+  const config=await response.json();
+  if(!response.ok||!config.enabled||!config.publicKey) throw new Error(config.message||'Notifications are not configured yet.');
+  return config;
+}
+async function nicSavePushSubscription(subscription,enabled=true){
+  const {data:{session:authSession}}=await sb.auth.getSession();
+  if(!authSession||!authSession.access_token) throw new Error('Please sign in again.');
+  const response=await fetch('/api/push-subscribe',{
+    method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+authSession.access_token},
+    body:JSON.stringify(enabled?{subscription:subscription.toJSON()}:{enabled:false,endpoint:subscription.endpoint})
+  });
+  const result=await response.json();
+  if(!response.ok) throw new Error(result.message||'Could not save notification settings.');
+  return result;
+}
+async function nicRegisterPush(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+    throw new Error('Push notifications are not supported by this browser.');
+  }
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted') throw new Error(permission==='denied'?'Notifications are blocked in your browser settings.':'Notification permission was not granted.');
+  const config=await nicPushConfig();
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+    subscription=await registration.pushManager.subscribe({
+      userVisibleOnly:true,
+      applicationServerKey:nicBase64ToBytes(config.publicKey)
+    });
+  }
+  await nicSavePushSubscription(subscription,true);
+  try{localStorage.setItem('nic_push_prompt_dismissed','1');}catch(_){}
+  const banner=document.getElementById('nicPushPrompt');if(banner)banner.remove();
+  toast('NIC Assembly notifications are now enabled.','ok');
+  return true;
+}
+function nicShowPushPrompt(force=false){
+  if(!session||nicPushPromptShown||!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator))return;
+  if(Notification.permission==='granted'){
+    navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).then(async sub=>{
+      if(sub) await nicSavePushSubscription(sub,true);
+    }).catch(()=>{});
+    return;
+  }
+  if(Notification.permission==='denied')return;
+  try{if(!force&&localStorage.getItem('nic_push_prompt_dismissed')==='1')return;}catch(_){}
+  nicPushPromptShown=true;
+  setTimeout(()=>{
+    if(!session||document.getElementById('nicPushPrompt'))return;
+    const banner=document.createElement('div');
+    banner.id='nicPushPrompt';
+    banner.style.cssText='position:fixed;left:14px;right:14px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:1600;max-width:560px;margin:0 auto;padding:15px 16px;background:#10245f;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.28);font:500 14px/1.45 "Plus Jakarta Sans",sans-serif';
+    banner.innerHTML='<div style="font-weight:800;font-size:15px;margin-bottom:4px">Stay connected with NIC Assembly</div><div style="opacity:.9;margin-bottom:12px">Allow notifications for announcements, programmes and important app updates, even when the app is closed.</div><div style="display:flex;gap:9px;align-items:center"><button type="button" id="nicPushEnable" style="border:0;border-radius:10px;padding:10px 14px;background:#f3ca62;color:#172554;font-weight:800">Enable notifications</button><button type="button" id="nicPushLater" style="border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:9px 12px;background:transparent;color:#fff">Not now</button></div>';
+    document.body.appendChild(banner);
+    document.getElementById('nicPushEnable').addEventListener('click',async()=>{
+      const button=document.getElementById('nicPushEnable');button.disabled=true;button.textContent='Setting up…';
+      try{await nicRegisterPush();}catch(error){toast(error.message||'Could not enable notifications.','err');button.disabled=false;button.textContent='Try again';}
+    });
+    document.getElementById('nicPushLater').addEventListener('click',()=>{
+      try{localStorage.setItem('nic_push_prompt_dismissed','1');}catch(_){}
+      banner.remove();
+    });
+  },1200);
+}
+async function nicSendPush(title,message,url='/'){
+  if(!LIVE||!session||!isAdmin())return;
+  try{
+    const {data:{session:authSession}}=await sb.auth.getSession();
+    if(!authSession||!authSession.access_token)return;
+    const response=await fetch('/api/push-send',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+authSession.access_token},
+      body:JSON.stringify({title,body:message,url})
+    });
+    if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.message||'Notification could not be sent.');}
+    const result=await response.json();
+    console.info('NIC Assembly push notification delivery:',result.sent,'of',result.total);
+  }catch(error){console.warn('NIC Assembly push notification was not sent:',error.message);}
+}
+
 /* ---------- modals ---------- */
 function openModal(id){document.getElementById(id).classList.add('show')}
 function closeModal(id){document.getElementById(id).classList.remove('show')}
@@ -1656,6 +1749,7 @@ async function submitAuth(){
     closeModal('authModal');
     await Data.loadContent(); await Data.loadDonations();
     renderAuth(); renderAdmin(); renderEvents(); renderFlyers(); renderGallery(); renderMedia(); renderCalendar(); renderLive(); renderOfficers();
+    nicShowPushPrompt();
     // Member greeting is displayed in the navigation brand; avoid a long welcome toast.
     if(pendingGo){ const gg=pendingGo; pendingGo=null; go(gg); }
   }catch(e){ toast(e.message||'Something went wrong','err'); }
@@ -1946,6 +2040,7 @@ async function saveEvent(){
     await Data.loadContent(); closeModal('eventModal'); renderEvents(); renderCalendar(); renderAdmin();
     document.getElementById('evTitle').value='';
     toast('Event scheduled 📌','ok');
+    nicSendPush('New programme: '+t,'A new programme has been added to the NIC Assembly calendar.','/');
   }catch(e){ toast(e.message||'Could not save event','err'); }
 }
 
@@ -2019,6 +2114,7 @@ async function publishFlyer(){
     await Data.loadContent(); closeModal('flyerModal'); renderFlyers(); renderAdmin();
     document.getElementById('flTitle').value=''; document.getElementById('flCap').value='';
     toast('Flyer published 📢','ok');
+    nicSendPush(type==='announcement'?'New announcement from NIC Assembly':'New NIC Assembly flyer',title+(cap?' — '+cap:''),'/');
   }catch(e){ toast(e.message||'Could not publish flyer','err'); }
 }
 async function deleteFlyer(id){
@@ -2900,6 +2996,7 @@ async function init(){
   try{
     await Data.loadContent();
     renderAppViews();
+    if(session) nicShowPushPrompt();
   }catch(error){
     console.error('NIC content refresh failed:',error);
     showModeBadge();
