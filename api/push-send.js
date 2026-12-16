@@ -1,0 +1,77 @@
+import webpush from 'web-push';
+
+async function getSignedInUser(req, supabaseUrl, anonKey) {
+  const authorization = req.headers.authorization || '';
+  const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+  if (!token) return null;
+  const response = await fetch(supabaseUrl.replace(/\/$/, '') + '/auth/v1/user', {
+    headers: { apikey: anonKey, Authorization: 'Bearer ' + token }
+  });
+  if (!response.ok) return null;
+  return response.json();
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ message: 'Method not allowed' });
+  }
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const publicKey = process.env.VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  const subject = process.env.VAPID_SUBJECT || 'mailto:copnicassembly@gmail.com';
+  if (!supabaseUrl || !anonKey || !serviceKey || !publicKey || !privateKey) {
+    return res.status(503).json({ message: 'Push notification service is not configured.' });
+  }
+  try {
+    const user = await getSignedInUser(req, supabaseUrl, anonKey);
+    if (!user || !user.id) return res.status(401).json({ message: 'Please sign in again.' });
+
+    const profileResponse = await fetch(
+      supabaseUrl.replace(/\/$/, '') + '/rest/v1/profiles?id=eq.' + encodeURIComponent(user.id) + '&select=role',
+      { headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey } }
+    );
+    const profiles = profileResponse.ok ? await profileResponse.json() : [];
+    if (!profiles.length || profiles[0].role !== 'admin') {
+      return res.status(403).json({ message: 'Administrator access is required.' });
+    }
+
+    const body = req.body || {};
+    const title = typeof body.title === 'string' ? body.title.trim().slice(0, 100) : '';
+    const message = typeof body.body === 'string' ? body.body.trim().slice(0, 240) : '';
+    const url = typeof body.url === 'string' && body.url.startsWith('/') ? body.url.slice(0, 300) : '/';
+    if (!title || !message) return res.status(400).json({ message: 'A notification title and message are required.' });
+
+    const listResponse = await fetch(
+      supabaseUrl.replace(/\/$/, '') + '/rest/v1/push_subscriptions?select=id,endpoint,subscription',
+      { headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey } }
+    );
+    if (!listResponse.ok) throw new Error('Could not load notification recipients.');
+    const subscriptions = await listResponse.json();
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+    const payload = JSON.stringify({ title, body: message, url, icon: '/icon-192.png', badge: '/icon-192.png' });
+    let sent = 0, expired = [];
+    const outcomes = await Promise.all(subscriptions.map(async item => {
+      try {
+        await webpush.sendNotification(item.subscription, payload, { TTL: 60 * 60 * 24 });
+        sent++;
+      } catch (error) {
+        if (error.statusCode === 404 || error.statusCode === 410) expired.push(item.id);
+        else console.error('Push delivery failed:', error.statusCode || '', error.message);
+      }
+    }));
+    void outcomes;
+    if (expired.length) {
+      await fetch(supabaseUrl.replace(/\/$/, '') + '/rest/v1/push_subscriptions?id=in.(' + expired.map(encodeURIComponent).join(',') + ')', {
+        method: 'DELETE',
+        headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey }
+      });
+    }
+    return res.status(200).json({ sent, total: subscriptions.length });
+  } catch (error) {
+    console.error('Push send error:', error);
+    return res.status(500).json({ message: 'Could not send notifications right now.' });
+  }
+}
