@@ -2506,7 +2506,7 @@ function renderEvents(){
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="btn btn-ghost" onclick="rsvp('${esc(e.title).replace(/'/g,'')}')">RSVP</button>
-        <button class="btn btn-primary" onclick="shareEvent('${encodeURIComponent(String(e.id))}')" title="Share programme picture with website link">↗ Share</button>
+        <button class="btn btn-primary" onclick="shareEvent('${encodeURIComponent(String(e.id))}')" title="Share programme details with website link">↗ Share</button>
         ${isAdmin()?`<button title="Delete event" onclick="deleteEvent('${e.id}')" style="width:42px;height:42px;border-radius:11px;background:#fee2e2;color:#dc2626;font-size:1.05rem;border:1.5px solid #fecaca">🗑</button>`:''}
       </div>
     </div>`;
@@ -2633,7 +2633,8 @@ function renderFlyers(){
 function flyerCard(f){
   const img=f.img?`<img src="${f.img}">`:`<div style="width:100%;height:100%;background:${flyGrads[f.grad]||flyGrads.a};display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;gap:14px"><img src="${LOGO}" style="width:80px;height:80px;background:#fff;border-radius:50%;padding:6px"><div style="font-family:'Bricolage Grotesque';font-weight:800;font-size:1.15rem;line-height:1.2">${esc(f.title)}</div><div style="font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:#ffd84d;font-weight:800">${esc(f.type)}</div></div>`;
   const del=isAdmin()?`<button title="Delete flyer" onclick="deleteFlyer('${f.id}')" style="position:absolute;top:10px;right:10px;z-index:3;width:36px;height:36px;border-radius:11px;background:rgba(220,38,38,.94);color:#fff;font-size:1rem">🗑</button>`:'';
-  return `<div class="flyer" style="position:relative">${del}<div class="img">${img}</div><div class="cap"><span class="tag">${esc(f.type)}</span><h4 style="margin-top:6px">${esc(f.title)}</h4><p>${esc(f.cap||'')}</p><button class="btn btn-primary" onclick="shareFlyer('${encodeURIComponent(String(f.id))}')" style="width:100%;margin-top:9px;padding:10px">↗ Share picture + website link</button></div></div>`;
+  const flyerId=encodeURIComponent(String(f.id));
+  return `<div class="flyer" style="position:relative">${del}<div class="img">${img}</div><div class="cap"><span class="tag">${esc(f.type)}</span><h4 style="margin-top:6px">${esc(f.title)}</h4><p>${esc(f.cap||'')}</p><div style="display:flex;gap:9px;align-items:center;margin-top:12px"><button class="btn btn-primary" onclick="downloadFlyer('${flyerId}')" style="flex:1;padding:10px">↓ Download</button><button class="btn btn-ghost" onclick="shareFlyer('${flyerId}')" title="Share flyer with website link" aria-label="Share flyer" style="width:44px;height:42px;padding:0;font-size:1.2rem">↗</button></div></div></div>`;
 }
 function filterFlyers(t,btn){ flyerFilter=t; document.querySelectorAll('#flyerTabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderFlyers(); }
 function openFlyerModal(){ if(!isAdmin()){toast('Staff access required','err');return;} flyerImgData=null; flyerFile=null; document.getElementById('flDrop').innerHTML='🖼️ Tap to upload flyer image'; openModal('flyerModal'); }
@@ -3627,6 +3628,15 @@ async function nicShareFile(file,title,description){
  }
  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
 }
+async function downloadFlyer(encodedId){
+ const f=DB.flyers.find(v=>String(v.id)===decodeURIComponent(encodedId));if(!f){toast('Flyer not found','err');return;}
+ if(!f.img){toast('No flyer image is available to download','err');return;}
+ try{
+  const response=await fetch(f.img,{mode:'cors'});if(!response.ok)throw new Error('Download unavailable');
+  const blob=await response.blob();const ext=((blob.type.split('/')[1]||'jpg').replace('jpeg','jpg'));
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='NIC-Assembly-'+(f.title||'Flyer').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')+'.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ }catch(err){window.open(f.img,'_blank','noopener');toast('Opened flyer image. Use your browser download option.');}
+}
 async function shareFlyer(encodedId){
  const f=DB.flyers.find(v=>String(v.id)===decodeURIComponent(encodedId));if(!f){toast('Flyer not found','err');return;}
  let file=null;
@@ -3638,8 +3648,7 @@ async function shareEvent(encodedId){
  const e=DB.events.find(v=>String(v.id)===decodeURIComponent(encodedId));if(!e){toast('Programme not found','err');return;}
  const d=e.date?new Date(e.date+'T00:00'):null;const dateText=d&&!isNaN(d)?d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}):'';
  const details=[dateText,e.time,e.loc].filter(Boolean).join(' · ');
- const file=await nicCanvasFile(nicShareCanvas(e.title,details,e.cat||'NIC Assembly programme','Programme / Event'),'NIC-Assembly-Programme.png');
- await nicShareFile(file,e.title,'NIC Assembly programme: '+e.title+(details?' — '+details:''));
+ await nicShareFile(null,e.title,'NIC Assembly programme: '+e.title+(details?' — '+details:''));
 }
 
 
