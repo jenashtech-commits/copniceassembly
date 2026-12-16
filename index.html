@@ -511,7 +511,7 @@ footer a:hover{color:var(--yellow-2)}
 .profile-card h3{font-size:1.25rem;margin-bottom:5px}.profile-meta{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:18px}
 @media(max-width:767px){
   body.app-loaded{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
-  body.app-loaded .app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
+  body.app-loaded .app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
   .app-bottom-nav button{appearance:none;border:0;background:transparent;color:#727b9d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px 2px;font:600 .69rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;border-radius:12px;transition:color .18s,background .18s}
   .app-bottom-nav button .bn-icon{display:grid;place-items:center;width:42px;height:27px;border-radius:18px;font-size:1.35rem;line-height:1;color:inherit}
   .app-bottom-nav button.active{color:var(--blue);font-weight:800}
@@ -542,6 +542,26 @@ footer a:hover{color:var(--yellow-2)}
     z-index:1301;
   }
 }
+
+/* NIC Assembly appearance themes */
+body{transition:background-color .22s ease,color .22s ease}
+body[data-nic-mode="dark"]{--bg:#101827;--ink:#edf2ff;--muted:#aab6ce;--line:#2b3850;--white:#172235;--card:#172235;--blue-soft:#26354d;background:var(--bg);color:var(--ink)}
+body[data-nic-mode="dark"] .profile-card,body[data-nic-mode="dark"] .contact-card,body[data-nic-mode="dark"] .review-form,body[data-nic-mode="dark"] .notification-card,body[data-nic-mode="dark"] .event-card,body[data-nic-mode="dark"] .flyer-card,body[data-nic-mode="dark"] .ministry-card,body[data-nic-mode="dark"] .media-card,body[data-nic-mode="dark"] .officer-card,body[data-nic-mode="dark"] .admin-card,body[data-nic-mode="dark"] .card{background:#172235!important;color:var(--ink)!important;border-color:var(--line)!important}
+body[data-nic-mode="dark"] input,body[data-nic-mode="dark"] textarea,body[data-nic-mode="dark"] select{background:#111c2d!important;color:var(--ink)!important;border-color:var(--line)!important}
+body[data-nic-mode="dark"] .app-bottom-nav{background:rgba(16,24,39,.97)!important;border-color:var(--line)!important}
+body[data-nic-mode="dark"] .btn-ghost{background:#172235;color:var(--ink);border-color:var(--line)}
+.appearance-panel{max-width:980px;margin:24px auto 0;padding:clamp(18px,3vw,30px);background:var(--card,#fff);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-sm)}
+.appearance-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 26px}
+.appearance-mode{border:1px solid var(--line);border-radius:14px;padding:13px 10px;background:var(--card,#fff);color:var(--ink);font:700 .9rem 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.appearance-mode.active{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
+.appearance-family{margin:22px 0}.appearance-family h3{font-size:1rem;margin-bottom:10px}
+.appearance-swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.appearance-swatch{min-width:0;border:1.5px solid var(--line);border-radius:13px;padding:9px 5px;background:var(--card,#fff);color:var(--ink);cursor:pointer;font:600 .72rem 'Plus Jakarta Sans',sans-serif;display:flex;flex-direction:column;align-items:center;gap:7px}
+.appearance-swatch.active{border:2px solid var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.appearance-dot{width:34px;height:34px;border-radius:50%;display:block}
+.appearance-preview{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px;border-radius:17px;background:var(--blue);color:#fff;margin:20px 0}
+.appearance-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:560px){.appearance-swatches{grid-template-columns:repeat(3,minmax(0,1fr))}.appearance-mode{font-size:.78rem;padding:11px 5px}}
 
 </style>
 
@@ -578,6 +598,7 @@ footer a:hover{color:var(--yellow-2)}
       <a onclick="go('calendar')" data-v="calendar">Calendar</a>
       <a onclick="go('flyers')" data-v="flyers">Flyers</a>
       <a onclick="go('notifications')" data-v="notifications">Notifications <span class="notification-count" id="notificationBadge" hidden></span></a>
+      <a onclick="go('appearance')" data-v="appearance">Appearance</a>
       <a onclick="go('contact')" data-v="contact">Contact</a>
       <a onclick="go('reviews')" data-v="reviews">Visitor Reviews</a>
       <a onclick="go('admin')" data-v="admin" id="adminLink" style="display:none">Admin <span class="admin-tag">staff</span></a>
@@ -957,6 +978,27 @@ footer a:hover{color:var(--yellow-2)}
 </section>
 
 <!-- ============ CONTACT ============ -->
+<section class="view" id="view-appearance">
+  <div class="section">
+    <span class="kicker">🎨 Personalise your experience</span>
+    <h2 class="sec-title">Appearance & Themes</h2>
+    <p class="sec-sub">Choose how NIC Assembly looks on your device. Your selection is saved automatically.</p>
+    <div class="appearance-panel">
+      <h3>Display mode</h3><p class="profile-meta">Choose Light, Dark, or follow your device setting.</p>
+      <div class="appearance-modes" id="nicAppearanceModes">
+        <button type="button" class="appearance-mode" data-mode="light" onclick="nicSetMode('light')">☀️ Light</button>
+        <button type="button" class="appearance-mode" data-mode="dark" onclick="nicSetMode('dark')">🌙 Dark</button>
+        <button type="button" class="appearance-mode" data-mode="system" onclick="nicSetMode('system')">⚙️ System</button>
+      </div>
+      <div class="appearance-preview" id="nicAppearancePreview"><strong>NIC Assembly · Faith · Fellowship · Service</strong></div>
+      <h3>Choose your theme</h3><p class="profile-meta">Five theme families with five colour variations each — 25 combinations.</p>
+      <div id="nicThemeOptions"></div>
+      <div class="appearance-actions"><button type="button" class="btn btn-ghost" onclick="nicResetAppearance()">↺ Reset to Default</button></div>
+      <p id="nicAppearanceStatus" role="status" class="profile-meta" style="margin:14px 0 0">Your appearance is saved on this device.</p>
+    </div>
+  </div>
+</section>
+
 <section class="view" id="view-contact">
   <div class="section">
     <span class="kicker">📍 Reach Us</span>
@@ -1075,6 +1117,7 @@ footer a:hover{color:var(--yellow-2)}
   <button type="button" data-bottom="media" onclick="go('media')" aria-label="Media"><span class="bn-icon">♫</span><span>Media</span></button>
   <button type="button" data-bottom="notifications" onclick="go('notifications')" aria-label="Notifications"><span class="bn-icon">♧</span><span>Alerts <span class="notification-count" id="bottomNotificationBadge" hidden></span></span></button>
   <button type="button" data-bottom="profile" onclick="go('profile')" aria-label="Profile"><span class="bn-icon">☻</span><span>Profile</span></button>
+  <button type="button" data-bottom="appearance" onclick="go('appearance')" aria-label="Appearance"><span class="bn-icon">◐</span><span>Theme</span></button>
   <button type="button" data-bottom="reviews" onclick="go('reviews')" aria-label="Visitor Feedback"><span class="bn-icon">💬</span><span>Feedback</span></button>
   <button type="button" data-bottom="home" onclick="go('home')" aria-label="Home" class="active"><span class="bn-icon">⌂</span><span>Home</span></button>
 </nav>
