@@ -543,6 +543,35 @@ footer a:hover{color:var(--yellow-2)}
   }
 }
 
+/* Additional dark-mode surfaces */
+body[data-nic-mode="dark"] header.nav,
+body[data-nic-mode="dark"] .seg-btn.active,
+body[data-nic-mode="dark"] .btn-ghost,
+body[data-nic-mode="dark"] .card,
+body[data-nic-mode="dark"] .event-row,
+body[data-nic-mode="dark"] .cal,
+body[data-nic-mode="dark"] .cal-nav button,
+body[data-nic-mode="dark"] .tabs button,
+body[data-nic-mode="dark"] .flyer,
+body[data-nic-mode="dark"] .contact-card,
+body[data-nic-mode="dark"] .media-item,
+body[data-nic-mode="dark"] .live-empty,
+body[data-nic-mode="dark"] .fact,
+body[data-nic-mode="dark"] .off-card,
+body[data-nic-mode="dark"] .ai-chat,
+body[data-nic-mode="dark"] .modal,
+body[data-nic-mode="dark"] .amount-grid button,
+body[data-nic-mode="dark"] .fund-pills button,
+body[data-nic-mode="dark"] .nav-dd-menu,
+body[data-nic-mode="dark"] .meet-dd,
+body[data-nic-mode="dark"] .nav-links{background:#172235!important;color:var(--ink)!important;border-color:var(--line)!important}
+body[data-nic-mode="dark"] .nav-links a{color:var(--muted)}
+body[data-nic-mode="dark"] .nav-links a.active,
+body[data-nic-mode="dark"] .nav-links a:hover{background:#26354d;color:#fff}
+body[data-nic-mode="dark"] .field input,
+body[data-nic-mode="dark"] .field select,
+body[data-nic-mode="dark"] .field textarea{background:#111c2d!important;color:var(--ink)!important}
+
 /* NIC Assembly appearance themes */
 body{transition:background-color .22s ease,color .22s ease}
 body[data-nic-mode="dark"]{--bg:#101827;--ink:#edf2ff;--muted:#aab6ce;--line:#2b3850;--white:#172235;--card:#172235;--blue-soft:#26354d;background:var(--bg);color:var(--ink)}
@@ -1551,13 +1580,13 @@ const NIC_THEME_FAMILIES=[
 let nicAppearance={mode:'system',theme:'royal-blue-0'};
 function nicThemeId(family,index){return family.toLowerCase().replace(/\s+/g,'-')+'-'+index;}
 function nicThemeById(id){for(const f of NIC_THEME_FAMILIES){for(let i=0;i<f.items.length;i++){if(nicThemeId(f.name,i)===id)return {family:f.name,item:f.items[i]};}}return {family:'Royal Blue',item:NIC_THEME_FAMILIES[0].items[0]};}
-function nicLoadAppearance(){try{const x=JSON.parse(localStorage.getItem('nic-appearance-v1')||'null');if(x){if(['light','dark','system'].includes(x.mode))nicAppearance.mode=x.mode;if(typeof x.theme==='string')nicAppearance.theme=x.theme;}}catch(e){}}
+function nicLoadAppearance(){try{const x=JSON.parse(localStorage.getItem('nic-appearance-v1')||'null');if(x){if(['light','dark','system'].includes(x.mode))nicAppearance.mode=x.mode;if(typeof x.theme==='string'&&NIC_THEME_FAMILIES.some(f=>f.items.some((item,i)=>nicThemeId(f.name,i)===x.theme)))nicAppearance.theme=x.theme;}}catch(e){}}
 function nicSaveAppearance(){try{localStorage.setItem('nic-appearance-v1',JSON.stringify(nicAppearance));}catch(e){}}
 function nicApplyAppearance(){
  const root=document.documentElement,body=document.body,c=nicThemeById(nicAppearance.theme).item;
  const sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
  const mode=nicAppearance.mode==='system'?(sysDark?'dark':'light'):nicAppearance.mode;
- body.dataset.nicMode=mode;body.dataset.nicTheme=nicAppearance.theme;
+ body.dataset.nicMode=mode;body.dataset.nicTheme=nicAppearance.theme;root.style.colorScheme=mode;
  root.style.setProperty('--blue',c[1]);root.style.setProperty('--blue-2',c[2]);root.style.setProperty('--blue-3',c[3]);root.style.setProperty('--blue-soft',c[1]+'20');
  root.style.setProperty('--yellow',c[2]);root.style.setProperty('--yellow-2',c[3]);root.style.setProperty('--shadow','0 18px 50px -18px '+c[1]+'55');root.style.setProperty('--shadow-sm','0 8px 24px -10px '+c[1]+'44');
  if(mode==='dark'){root.style.setProperty('--bg','#101827');root.style.setProperty('--ink','#edf2ff');root.style.setProperty('--muted','#aab6ce');root.style.setProperty('--line','#2b3850');}
@@ -3243,6 +3272,7 @@ async function init(){
     showModeBadge();
   }
 }
+if(window.matchMedia){const nicSystemTheme=window.matchMedia('(prefers-color-scheme: dark)');if(nicSystemTheme.addEventListener)nicSystemTheme.addEventListener('change',()=>{if(nicAppearance.mode==='system')nicApplyAppearance();});else if(nicSystemTheme.addListener)nicSystemTheme.addListener(()=>{if(nicAppearance.mode==='system')nicApplyAppearance();});}
 // Reuse the loader's single image for the header, hero and footer logos.
 document.querySelectorAll('img[data-shared-logo]').forEach(img=>{const source=document.querySelector('#loader .loader-logo img');if(source&&source.src)img.src=source.src;});
 init();
