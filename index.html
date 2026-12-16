@@ -2129,7 +2129,7 @@ async function saveEvent(){
     await Data.loadContent(); closeModal('eventModal'); renderEvents(); renderCalendar(); renderAdmin();
     document.getElementById('evTitle').value='';
     toast('Event scheduled 📌','ok');
-    nicSendPush('New programme: '+t,'A new programme has been added to the NIC Assembly calendar.','/#events',createdEvent?.id?'event:'+createdEvent.id:null);
+    nicSendPush('New programme: '+t,'A new programme has been added to the NIC Assembly calendar.', '/?section=events',createdEvent?.id?'event:'+createdEvent.id:null);
   }catch(e){ toast(e.message||'Could not save event','err'); }
 }
 
@@ -2205,7 +2205,7 @@ async function publishFlyer(){
     await Data.loadContent(); closeModal('flyerModal'); renderFlyers(); renderAdmin();
     document.getElementById('flTitle').value=''; document.getElementById('flCap').value='';
     toast('Flyer published 📢','ok');
-    nicSendPush(type==='announcement'?'New announcement from NIC Assembly':'New NIC Assembly flyer',title+(cap?' — '+cap:''),'/#flyers',createdFlyer?.id?'flyer:'+createdFlyer.id:null);
+    nicSendPush(type==='announcement'?'New announcement from NIC Assembly':'New NIC Assembly flyer',title+(cap?' — '+cap:''), '/?section=flyers',createdFlyer?.id?'flyer:'+createdFlyer.id:null);
   }catch(e){ toast(e.message||'Could not publish flyer','err'); }
 }
 async function deleteFlyer(id){
@@ -3090,8 +3090,13 @@ async function init(){
     renderAppViews();
     if(session) nicShowPushPrompt();
     // Process notification deep links only after the saved login session and app data are restored.
-    const notificationTarget=location.hash.slice(1);
+    // Notification destinations use a query parameter because Android may discard URL fragments
+    // when reopening an installed PWA from a notification.
+    const routeUrl=new URL(window.location.href);
+    const notificationTarget=routeUrl.searchParams.get('section')||routeUrl.hash.slice(1);
     if(['events','flyers'].includes(notificationTarget)){
+      routeUrl.searchParams.delete('section');
+      history.replaceState(null,'',routeUrl.pathname+routeUrl.search+'#'+notificationTarget);
       try{go(notificationTarget);}catch(e){console.warn('Could not open notification destination:',e);}
     }
   }catch(error){
