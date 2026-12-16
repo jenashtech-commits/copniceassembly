@@ -2506,7 +2506,7 @@ function renderEvents(){
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="btn btn-ghost" onclick="rsvp('${esc(e.title).replace(/'/g,'')}')">RSVP</button>
-        <button class="btn btn-primary" onclick="shareEvent('${encodeURIComponent(String(e.id))}')" title="Share programme picture with website link">↗ Share</button>
+        <button class="btn btn-primary" onclick="shareEvent('${encodeURIComponent(String(e.id))}')" title="Share programme details with website link">↗ Share</button>
         ${isAdmin()?`<button title="Delete event" onclick="deleteEvent('${e.id}')" style="width:42px;height:42px;border-radius:11px;background:#fee2e2;color:#dc2626;font-size:1.05rem;border:1.5px solid #fecaca">🗑</button>`:''}
       </div>
     </div>`;
