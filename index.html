@@ -1510,7 +1510,7 @@ function go(v){
   document.getElementById('navLinks').classList.remove('open');
   window.scrollTo({top:0,behavior:'smooth'});
   if(v==='calendar') renderCalendar();
-  if(v==='notifications') renderNotifications();
+  if(v==='notifications') refreshNotifications();
   if(v==='admin') renderAdmin();
   if(v==='live') renderLive();
   if(v==='officers') renderOfficers();
@@ -2194,6 +2194,15 @@ function nicOpenNotification(id,encodedUrl){
   let target='flyers';
   try{const u=new URL(decodeURIComponent(encodedUrl),window.location.origin);const requested=u.searchParams.get('section')||u.hash.slice(1);if(['events','flyers'].includes(requested))target=requested;}catch(e){}
   go(target);
+}
+async function refreshNotifications(){
+  if(LIVE){
+    try{
+      const {data,error}=await sb.from('app_notifications').select('*').order('created_at',{ascending:false}).limit(100);
+      if(!error) DB.notifications=(data||[]).map(n=>({id:n.id,title:n.title,body:n.body,url:n.url,category:n.category,createdAt:n.created_at}));
+    }catch(e){console.warn('Could not refresh NIC notifications:',e.message);}
+  }
+  renderNotifications();
 }
 function renderNotifications(){
   const list=document.getElementById('notificationList');if(!list){nicUpdateNotificationBadges();return;}
