@@ -547,6 +547,18 @@ footer a:hover{color:var(--yellow-2)}
 .profile-status{display:inline-flex;padding:5px 10px;border-radius:99px;background:var(--blue-soft);color:var(--blue);font-size:.72rem;font-weight:800}
 .profile-status.active{background:#dcfce7;color:#166534}
 .profile-help{font-size:.78rem;color:var(--muted);line-height:1.55;margin-top:12px}
+.member-engagement{margin-top:26px}.engagement-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.engagement-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.engagement-stat{background:var(--bg);border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0}.engagement-stat .stat-icon{font-size:1.25rem;margin-bottom:7px}
+.engagement-stat strong{display:block;font-size:1.45rem;line-height:1.2}.engagement-stat small{display:block;color:var(--muted);font-size:.75rem;font-weight:700;margin-top:5px}
+.engagement-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}.engagement-list{display:grid;gap:9px}
+.engagement-entry{border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--bg);min-width:0}.engagement-entry h4{font-size:.9rem;margin:0 0 5px}
+.engagement-entry p{font-size:.8rem;color:var(--muted);line-height:1.5;margin:4px 0;overflow-wrap:anywhere}.engagement-entry .entry-meta{font-size:.7rem;font-weight:700;color:var(--muted)}
+.engagement-entry .entry-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.engagement-empty{padding:16px;border:1px dashed var(--line);border-radius:13px;color:var(--muted);font-size:.82rem;text-align:center}
+.engagement-section-title{font-size:1rem;margin:0 0 10px}.engagement-status{display:inline-flex;border-radius:99px;padding:4px 8px;background:var(--blue-soft);color:var(--blue);font-size:.68rem;font-weight:800}
+body[data-nic-mode="dark"] .engagement-stat,body[data-nic-mode="dark"] .engagement-entry{background:#101827;border-color:var(--line)}
+@media(max-width:760px){.engagement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.engagement-columns{grid-template-columns:1fr}}
+
 @media(max-width:700px){.profile-layout{grid-template-columns:1fr}.profile-fields,.profile-info-grid{grid-template-columns:1fr}.profile-panel{padding:17px}}
 body[data-nic-mode="dark"] .profile-panel{background:#172235;border-color:var(--line)}
 body[data-nic-mode="dark"] .profile-field input{background:#101827;color:var(--ink);border-color:var(--line)}
@@ -1090,8 +1102,27 @@ body[data-nic-mode="dark"] .btn-ghost{background:#172235;color:var(--ink);border
         </form>
       </section>
     </div>
+    <section class="profile-panel member-engagement" id="memberEngagement" hidden>
+      <div class="engagement-head"><div><span class="kicker">🙏 Your NIC journey</span><h3 style="font-size:1.3rem;margin:4px 0">Member Engagement</h3><p class="profile-meta" style="margin:0">Your personal activity and the latest from NIC Assembly.</p></div><button class="btn btn-ghost" type="button" onclick="renderMemberEngagement()">↻ Refresh</button></div>
+      <div class="engagement-grid">
+        <div class="engagement-stat"><div class="stat-icon">🙏</div><strong id="engagementPrayerCount">—</strong><small>My prayer requests</small></div>
+        <div class="engagement-stat"><div class="stat-icon">🎙️</div><strong id="engagementSavedCount">—</strong><small>Saved sermons</small></div>
+        <div class="engagement-stat"><div class="stat-icon">🔔</div><strong id="engagementNotificationCount">—</strong><small>Recent updates</small></div>
+        <div class="engagement-stat"><div class="stat-icon">📅</div><strong id="engagementEventCount">—</strong><small>Upcoming programmes</small></div>
+      </div>
+      <div class="engagement-columns">
+        <div><h4 class="engagement-section-title">🙏 My prayer requests</h4><div class="engagement-list" id="engagementPrayerList"><div class="engagement-empty">Loading…</div></div></div>
+        <div><h4 class="engagement-section-title">🎙️ My saved sermons</h4><div class="engagement-list" id="engagementSavedList"><div class="engagement-empty">Loading…</div></div></div>
+        <div><h4 class="engagement-section-title">🔔 Recent NIC updates</h4><div class="engagement-list" id="engagementNotificationList"><div class="engagement-empty">Loading…</div></div></div>
+        <div><h4 class="engagement-section-title">📅 Upcoming programmes</h4><div class="engagement-list" id="engagementEventList"><div class="engagement-empty">Loading…</div></div></div>
+      </div>
+      <p class="profile-help" id="engagementStatus" role="status">Your personal records are visible only to your signed-in account.</p>
+    </section>
   </div>
 </section>
+
+
+
 
 <!-- ============ CONTACT ============ -->
 <section class="view" id="view-appearance">
@@ -1767,6 +1798,7 @@ async function renderProfile(){
     }
   }
   if(workspace)workspace.hidden=false;
+  await renderMemberEngagement();
   const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value||'';};
   set('profileFullName',session.name);set('profilePhone',session.phone);set('profileEmail',session.email);
   const info=document.getElementById('profileMembershipInfo');
@@ -1775,6 +1807,30 @@ async function renderProfile(){
     const status=String(session.accountStatus||'Active');
     info.innerHTML='<div class="profile-info-item"><small>Assembly</small><strong>'+esc(session.assemblyName||'Not assigned')+'</strong></div><div class="profile-info-item"><small>Membership number</small><strong>'+esc(session.membershipNumber||'Not assigned')+'</strong></div><div class="profile-info-item"><small>Account status</small><strong><span class="profile-status '+(status.toLowerCase()==='active'?'active':'')+'">'+esc(status)+'</span></strong></div><div class="profile-info-item"><small>Member since</small><strong>'+esc(joined)+'</strong></div><div class="profile-info-item"><small>Account role</small><strong>'+esc(isAdmin()?'Administrator':'Member')+'</strong></div>';
   }
+}
+function engagementDate(v){if(!v)return 'Date not available';const d=new Date(v);return isNaN(d)?String(v):d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+function engagementEmpty(t){return '<div class="engagement-empty">'+esc(t)+'</div>';}
+async function renderMemberEngagement(){
+ const host=document.getElementById('memberEngagement');if(!host||!session||!session.id){if(host)host.hidden=true;return;}host.hidden=false;
+ const prayerList=document.getElementById('engagementPrayerList'),savedList=document.getElementById('engagementSavedList'),notificationList=document.getElementById('engagementNotificationList'),eventList=document.getElementById('engagementEventList');
+ const setCount=(id,n)=>{const el=document.getElementById(id);if(el)el.textContent=String(n);};
+ const upcoming=(DB.events||[]).filter(e=>e.date&&e.date>=new Date().toISOString().slice(0,10)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4),notifications=(DB.notifications||[]).slice(0,4);
+ if(!LIVE){setCount('engagementPrayerCount',0);setCount('engagementSavedCount',0);setCount('engagementNotificationCount',(DB.notifications||[]).length);setCount('engagementEventCount',upcoming.length);prayerList.innerHTML=engagementEmpty('Your prayer requests will appear here when submitted through your member account.');savedList.innerHTML=engagementEmpty('Save a sermon from Media to keep it here.');notificationList.innerHTML=notifications.map(n=>'<article class="engagement-entry"><h4>'+esc(n.title||'NIC Assembly update')+'</h4><p>'+esc(n.body||'')+'</p><div class="entry-meta">'+engagementDate(n.createdAt)+'</div></article>').join('')||engagementEmpty('No recent updates yet.');eventList.innerHTML=upcoming.map(e=>'<article class="engagement-entry"><h4>'+esc(e.title)+'</h4><p>'+esc(e.time||'')+' · '+esc(e.loc||'')+'</p><div class="entry-meta">'+engagementDate(e.date)+'</div></article>').join('')||engagementEmpty('No upcoming programmes yet.');return;}
+ try{
+  const results=await Promise.all([sb.from('prayer_requests').select('id,title,request,status,pastoral_response,created_at').eq('user_id',session.id).order('created_at',{ascending:false}).limit(5),sb.from('saved_items').select('id,item_data,created_at').eq('user_id',session.id).eq('item_type','sermon').order('created_at',{ascending:false}).limit(10)]);
+  const prayers=results[0],saved=results[1];if(prayers.error)throw prayers.error;if(saved.error)throw saved.error;
+  const prayerRows=prayers.data||[],savedRows=saved.data||[];setCount('engagementPrayerCount',prayerRows.length);setCount('engagementSavedCount',savedRows.length);setCount('engagementNotificationCount',(DB.notifications||[]).length);setCount('engagementEventCount',upcoming.length);
+  prayerList.innerHTML=prayerRows.map(p=>'<article class="engagement-entry"><h4>'+esc(p.title||'Prayer request')+'</h4><p>'+esc((p.request||'').slice(0,180))+(String(p.request||'').length>180?'…':'')+'</p><div class="entry-meta">'+engagementDate(p.created_at)+' · <span class="engagement-status">'+esc(p.status||'Received')+'</span></div>'+(p.pastoral_response?'<p><strong>Pastoral response:</strong> '+esc(p.pastoral_response)+'</p>':'')+'</article>').join('')||engagementEmpty('You have not submitted a prayer request yet.');
+  savedList.innerHTML=savedRows.map(s=>{const d=s.item_data||{};return '<article class="engagement-entry"><h4>'+esc(d.title||'Saved sermon')+'</h4><p>'+esc(d.speaker||d.sub||'NIC Assembly sermon')+'</p><div class="entry-meta">Saved '+engagementDate(s.created_at)+'</div>'+(d.url?'<div class="entry-actions"><a class="btn btn-ghost" href="'+esc(d.url)+'" target="_blank" rel="noopener">Listen / Watch ↗</a></div>':'')+'</article>';}).join('')||engagementEmpty('No saved sermons yet. Visit Media and tap Save on a sermon.');
+  notificationList.innerHTML=notifications.map(n=>'<article class="engagement-entry"><h4>'+esc(n.title||'NIC Assembly update')+'</h4><p>'+esc(n.body||'')+'</p><div class="entry-meta">'+engagementDate(n.createdAt)+'</div><div class="entry-actions"><button class="btn btn-ghost" type="button" onclick="go(\'notifications\')">View notification centre</button></div></article>').join('')||engagementEmpty('No recent updates yet.');
+  eventList.innerHTML=upcoming.map(e=>'<article class="engagement-entry"><h4>'+esc(e.title)+'</h4><p>'+esc(e.time||'')+' · '+esc(e.loc||'')+'</p><div class="entry-meta">'+engagementDate(e.date)+'</div><div class="entry-actions"><button class="btn btn-ghost" type="button" onclick="go(\'events\')">View programmes</button></div></article>').join('')||engagementEmpty('No upcoming programmes yet.');
+  const status=document.getElementById('engagementStatus');if(status)status.textContent='Your prayer requests and saved sermons are private to your signed-in account.';
+ }catch(error){prayerList.innerHTML=engagementEmpty('Your personal activity could not be loaded. Please refresh.');savedList.innerHTML=engagementEmpty('Saved sermons could not be loaded.');const status=document.getElementById('engagementStatus');if(status)status.textContent=error.message||'Could not load member activity.';console.error('Member engagement load failed:',error);}
+}
+async function saveSermonMedia(encodedId){
+ if(!session||!session.id){toast('Please sign in to save sermons.','err');openAuth();return;}
+ const id=decodeURIComponent(encodedId),media=DB.media.find(m=>String(m.id)===id);if(!media||media.kind!=='sermon'){toast('This sermon is no longer available.','err');return;}if(!LIVE){toast('Saving sermons requires an online member account.','err');return;}
+ try{const lookup=await sb.from('saved_items').select('id,item_data').eq('user_id',session.id).eq('item_type','sermon');if(lookup.error)throw lookup.error;if((lookup.data||[]).some(x=>String(x.item_data&&x.item_data.media_id)===id)){toast('This sermon is already saved.','ok');return;}const itemId=window.crypto&&crypto.randomUUID?crypto.randomUUID():null;if(!itemId)throw new Error('Your browser does not support secure saving.');const result=await sb.from('saved_items').insert({user_id:session.id,item_type:'sermon',item_id:itemId,item_data:{media_id:id,title:media.title||'Sermon',speaker:media.sub||'',url:media.url||''}});if(result.error)throw result.error;toast('Sermon saved to your profile.','ok');await renderMemberEngagement();}catch(error){toast(error.message||'Could not save sermon.','err');}
 }
 async function saveMemberProfile(event){
   if(event)event.preventDefault();
@@ -2876,6 +2932,7 @@ function mediaAlbumCard(tracks){
 function mediaCard(m){
   const icons={sermon:'🎙️',song:'🎵',article:'📰',pdf:'📄'};
   let inner=`<p class="m-sub">${esc(m.sub||'')}</p>`;
+  const save=m.kind==='sermon'?'<button class="btn btn-ghost" type="button" onclick="saveSermonMedia(\''+encodeURIComponent(String(m.id))+'\')">♡ Save sermon</button>':'';
   if(m.kind==='article'){
     const txt=(m.body||''); const snip=txt.slice(0,150);
     inner+=`<p style="color:var(--muted);font-size:.92rem;margin-top:8px">${esc(snip)}${txt.length>150?'…':''}</p><div class="media-actions"><button class="btn btn-ghost" onclick="openArticle('${m.id}')">Read article →</button></div>`;
@@ -2886,6 +2943,7 @@ function mediaCard(m){
     else if(m.url) inner+=`<div class="media-actions"><a class="btn btn-primary" href="${m.url}" target="_blank" rel="noopener">▶ Listen / Watch</a></div>`;
   }
   const del=isAdmin()?`<button class="m-del" title="Delete" onclick="deleteMedia('${m.id}')">🗑</button>`:'';
+  if(save)inner+='<div class="media-actions">'+save+'</div>';
   return `<div class="media-item"><div class="media-ic">${icons[m.kind]||'🎧'}</div><div class="media-body"><h3>${esc(m.title)}</h3>${inner}</div>${del}</div>`;
 }
 function filterMedia(t,btn){ mediaFilter=t; document.querySelectorAll('#mediaTabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderMedia(); }
