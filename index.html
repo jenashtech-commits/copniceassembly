@@ -105,6 +105,7 @@ header.nav{position:sticky;top:0;z-index:200;background:rgba(255,255,255,.82);
 .brand img{width:46px;height:46px;flex:0 0 46px}
 .brand .bt1{font-family:'Bricolage Grotesque';font-weight:800;font-size:1.02rem;line-height:1.12;color:var(--blue)}
 .brand .bt2{font-size:.66rem;letter-spacing:.28em;color:var(--yellow);font-weight:800;text-transform:uppercase}
+.member-greeting{font-size:.72rem;line-height:1.35;color:var(--ok);font-weight:700;margin-top:4px;letter-spacing:0;text-transform:none}
 .nav-links{display:flex;flex:1 1 900px;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:2px;margin-left:auto;align-items:center}
 .auth-area{display:flex;align-items:center;margin-left:0;flex:0 0 auto}
 .seg{display:flex;gap:8px;background:var(--bg);padding:6px;border-radius:14px;margin-bottom:16px}
@@ -549,6 +550,7 @@ footer a:hover{color:var(--yellow-2)}
       <div>
         <div class="bt1">The Church of Pentecost</div>
         <div class="bt2">NIC Assembly</div>
+        <div id="memberGreeting" class="member-greeting" style="display:none"></div>
       </div>
     </div>
     <nav class="nav-links" id="navLinks">
@@ -1634,7 +1636,7 @@ async function submitAuth(){
     closeModal('authModal');
     await Data.loadContent(); await Data.loadDonations();
     renderAuth(); renderAdmin(); renderEvents(); renderFlyers(); renderGallery(); renderMedia(); renderCalendar(); renderLive(); renderOfficers();
-    toast('Welcome'+(session&&session.name?(', '+String(session.name).split(' ')[0]):'')+'! 🙏','ok');
+    // Member greeting is displayed in the navigation brand; avoid a long welcome toast.
     if(pendingGo){ const gg=pendingGo; pendingGo=null; go(gg); }
   }catch(e){ toast(e.message||'Something went wrong','err'); }
   finally{ btn.disabled=false; btn.textContent=tx; }
@@ -1649,6 +1651,19 @@ function renderAuth(){
       : '<button class="btn btn-gold" onclick="openAuth(\'login\')">🔐 Login</button><button class="btn btn-ghost" onclick="openAuth(\'signup\')" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.35)">Create Account</button>';
   }
   const admin=isAdmin();
+  const greeting=document.getElementById('memberGreeting');
+  if(greeting){
+    if(session && session.name){
+      const hour=new Date().getHours();
+      const timeGreeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+      const firstName=String(session.name).trim().split(/\s+/)[0];
+      greeting.textContent=timeGreeting+', '+firstName+' 👋';
+      greeting.style.display='block';
+    }else{
+      greeting.textContent='';
+      greeting.style.display='none';
+    }
+  }
   document.getElementById('adminLink').style.display=admin?'inline-flex':'none';
   const _arp=document.getElementById('adminVisitorReviewPanel'); if(_arp)_arp.style.display=admin?'block':'none';
   document.getElementById('addEventBtn').style.display=admin?'inline-flex':'none';
