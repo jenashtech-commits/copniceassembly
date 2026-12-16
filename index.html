@@ -1616,16 +1616,10 @@ async function nicRegisterPush(){
   toast('NIC Assembly notifications are now enabled.','ok');
   return true;
 }
-function nicShowPushPrompt(force=false){
-  if(!session||nicPushPromptShown||!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator))return;
-  if(Notification.permission==='granted'){
-    navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).then(async sub=>{
-      if(sub) await nicSavePushSubscription(sub,true);
-    }).catch(()=>{});
-    return;
-  }
-  if(Notification.permission==='denied')return;
+function nicRenderPushPrompt(force=false){
+  if(!session||!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator))return;
   try{if(!force&&localStorage.getItem('nic_push_prompt_dismissed')==='1')return;}catch(_){}
+  if(document.getElementById('nicPushPrompt'))return;
   nicPushPromptShown=true;
   setTimeout(()=>{
     if(!session||document.getElementById('nicPushPrompt'))return;
@@ -1643,6 +1637,24 @@ function nicShowPushPrompt(force=false){
       banner.remove();
     });
   },1200);
+}
+function nicShowPushPrompt(force=false){
+  if(!session||!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator))return;
+  if(Notification.permission==='denied')return;
+  if(Notification.permission==='granted'){
+    navigator.serviceWorker.ready.then(async reg=>{
+      const sub=await reg.pushManager.getSubscription();
+      if(sub){await nicSavePushSubscription(sub,true);return;}
+      // Permission is already granted, but this installation has no server subscription.
+      // Show the in-app action so the member can complete PushManager.subscribe().
+      nicRenderPushPrompt(true);
+    }).catch(error=>{
+      console.warn('NIC push registration check failed:',error);
+      nicRenderPushPrompt(true);
+    });
+    return;
+  }
+  nicRenderPushPrompt(force);
 }
 async function nicAdminToken(){
   const {data:{session:authSession}}=await sb.auth.getSession();
