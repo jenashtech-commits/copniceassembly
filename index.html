@@ -2253,7 +2253,7 @@ const catColors={Service:'#1d3fc4',Convention:'#11267e',Prayer:'#7c3aed',Youth:'
 function renderEvents(){
   const list=document.getElementById('eventsList');
   const evs=[...DB.events].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  if(!evs.length){list.innerHTML=emptyState('📅','No events yet','Check back soon for upcoming programmes.');return;}
+  if(!evs.length){list.innerHTML=emptyState('📅','No events yet','Check back soon for upcoming programmes.');renderHomeEvents();return;}
   list.innerHTML=evs.map(e=>{
     const d=new Date((e.date||'')+'T00:00');
     const valid=!isNaN(d);
