@@ -1653,7 +1653,7 @@ function renderAuth(){
   const _arp=document.getElementById('adminVisitorReviewPanel'); if(_arp)_arp.style.display=admin?'block':'none';
   document.getElementById('addEventBtn').style.display=admin?'inline-flex':'none';
   document.getElementById('addFlyerBtn').style.display=admin?'inline-flex':'none';
-  document.getElementById('birthdayLink').style.display=admin?'inline-flex':'none';
+  const _birthdayLink=document.getElementById('birthdayLink'); if(_birthdayLink)_birthdayLink.style.display=admin?'inline-flex':'none';
   const _gb=document.getElementById('addGalleryBtn'); if(_gb)_gb.style.display=admin?'inline-flex':'none';
   const _mb=document.getElementById('addMediaBtn'); if(_mb)_mb.style.display=admin?'inline-flex':'none';
   const _lv=document.getElementById('setLiveBtn'); if(_lv)_lv.style.display=admin?'inline-flex':'none';
