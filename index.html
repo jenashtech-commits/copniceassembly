@@ -1539,11 +1539,48 @@ const Data = {
   }
 };
 
+
+/* NIC Assembly appearance preferences */
+const NIC_THEME_FAMILIES=[
+{name:'Royal Blue',items:[['Classic','#173b68','#285b98','#477db8'],['Sky','#1673b8','#238bd0','#69b8ec'],['Midnight','#24345f','#3d528e','#7186c7'],['Sapphire','#174a9b','#2868c5','#6395eb'],['Ice Blue','#287f9b','#42a6c4','#91d7e8']]},
+{name:'Emerald Green',items:[['Forest','#14543d','#207451','#54a47a'],['Jade','#087f68','#12a084','#65c7ad'],['Mint','#25866d','#45ad91','#91d7c2'],['Olive','#66752b','#87983a','#bdca70'],['Pine','#174b46','#286c63','#62a79b']]},
+{name:'Royal Purple',items:[['Amethyst','#633c91','#8054b4','#b08bd8'],['Violet','#6535b8','#8755d5','#b18beb'],['Lavender','#8060ad','#a184cc','#cbb8e8'],['Plum','#713b70','#98528f','#c184b9'],['Orchid','#8a438f','#b45ab5','#d98bdd']]},
+{name:'Warm Gold',items:[['Amber','#946018','#b47a22','#d9a64d'],['Honey','#a87812','#c99a25','#e6c15b'],['Bronze','#80502b','#a66c3d','#ca9a6b'],['Champagne','#92764c','#b59a70','#d9c49c'],['Saffron','#a45c16','#cf7e24','#edaa55']]},
+{name:'Ocean Teal',items:[['Lagoon','#126b78','#1b8997','#63bac4'],['Aqua','#087f91','#13a6b7','#6bd2da'],['Deep Sea','#164c64','#246d87','#69a6bb'],['Turquoise','#087e75','#19a89a','#6ad2c4'],['Arctic','#367c91','#559fb4','#a2d2df']]}
+];
+let nicAppearance={mode:'system',theme:'royal-blue-0'};
+function nicThemeId(family,index){return family.toLowerCase().replace(/\s+/g,'-')+'-'+index;}
+function nicThemeById(id){for(const f of NIC_THEME_FAMILIES){for(let i=0;i<f.items.length;i++){if(nicThemeId(f.name,i)===id)return {family:f.name,item:f.items[i]};}}return {family:'Royal Blue',item:NIC_THEME_FAMILIES[0].items[0]};}
+function nicLoadAppearance(){try{const x=JSON.parse(localStorage.getItem('nic-appearance-v1')||'null');if(x){if(['light','dark','system'].includes(x.mode))nicAppearance.mode=x.mode;if(typeof x.theme==='string')nicAppearance.theme=x.theme;}}catch(e){}}
+function nicSaveAppearance(){try{localStorage.setItem('nic-appearance-v1',JSON.stringify(nicAppearance));}catch(e){}}
+function nicApplyAppearance(){
+ const root=document.documentElement,body=document.body,c=nicThemeById(nicAppearance.theme).item;
+ const sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+ const mode=nicAppearance.mode==='system'?(sysDark?'dark':'light'):nicAppearance.mode;
+ body.dataset.nicMode=mode;body.dataset.nicTheme=nicAppearance.theme;
+ root.style.setProperty('--blue',c[1]);root.style.setProperty('--blue-2',c[2]);root.style.setProperty('--blue-3',c[3]);root.style.setProperty('--blue-soft',c[1]+'20');
+ root.style.setProperty('--yellow',c[2]);root.style.setProperty('--yellow-2',c[3]);root.style.setProperty('--shadow','0 18px 50px -18px '+c[1]+'55');root.style.setProperty('--shadow-sm','0 8px 24px -10px '+c[1]+'44');
+ if(mode==='dark'){root.style.setProperty('--bg','#101827');root.style.setProperty('--ink','#edf2ff');root.style.setProperty('--muted','#aab6ce');root.style.setProperty('--line','#2b3850');}
+ else{root.style.setProperty('--bg','#f5f7ff');root.style.setProperty('--ink','#0d1845');root.style.setProperty('--muted','#5b6597');root.style.setProperty('--line','#e3e7f5');}
+ const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=mode==='dark'?'#101827':c[1];
+ document.querySelectorAll('#nicAppearanceModes [data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===nicAppearance.mode));
+ document.querySelectorAll('#nicThemeOptions [data-theme]').forEach(b=>b.classList.toggle('active',b.dataset.theme===nicAppearance.theme));
+ const preview=document.getElementById('nicAppearancePreview');if(preview)preview.style.background='linear-gradient(120deg,'+c[1]+','+c[2]+')';
+}
+function nicSetMode(mode){if(!['light','dark','system'].includes(mode))return;nicAppearance.mode=mode;nicSaveAppearance();nicApplyAppearance();const x=document.getElementById('nicAppearanceStatus');if(x)x.textContent='Appearance saved on this device.';}
+function nicSetTheme(id){nicAppearance.theme=id;nicSaveAppearance();nicApplyAppearance();const x=document.getElementById('nicAppearanceStatus');if(x)x.textContent='Theme applied and saved on this device.';}
+function nicResetAppearance(){nicAppearance={mode:'system',theme:'royal-blue-0'};nicSaveAppearance();renderAppearance();const x=document.getElementById('nicAppearanceStatus');if(x)x.textContent='Default appearance restored.';}
+function renderAppearance(){
+ const host=document.getElementById('nicThemeOptions');if(!host)return;
+ host.innerHTML=NIC_THEME_FAMILIES.map(function(f){const swatches=f.items.map(function(item,i){const id=nicThemeId(f.name,i);return '<button type="button" class="appearance-swatch" data-theme="'+id+'" onclick="nicSetTheme(this.dataset.theme)" aria-label="'+f.name+' '+item[0]+'"><span class="appearance-dot" style="background:linear-gradient(135deg,'+item[1]+','+item[3]+')"></span><span>'+item[0]+'</span></button>';}).join('');return '<div class="appearance-family"><h3>'+f.name+'</h3><div class="appearance-swatches">'+swatches+'</div></div>';}).join('');
+ nicApplyAppearance();
+}
+
 /* ---------- routing ---------- */
 function go(v){
   try{history.replaceState(null,'',location.pathname+location.search+'#'+v);}catch(_){}
   if(v==='birthday' && !isAdmin()){ toast('Birthday cards are for the media team only','err'); v='home'; }
-  if(!['home','contact','live','profile','reviews','notifications'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
+  if(!['home','contact','live','profile','reviews','notifications','appearance'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
   document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
   const target=document.getElementById('view-'+v);
   if(!target){ toast('This section is not available yet','err'); return; }
@@ -1559,6 +1596,7 @@ function go(v){
   if(v==='officers') renderOfficers();
   if(v==='assistant') aiWelcome();
   if(v==='profile') renderProfile();
+  if(v==='appearance') renderAppearance();
   if(v==='reviews'){ loadPublicVisitorReviews(); if(isAdmin())renderAdminVisitorReviews(); }
 }
 function renderProfile(){
@@ -3148,6 +3186,8 @@ function renderAppViews(){
   showModeBadge();
 }
 async function init(){
+  nicLoadAppearance();
+  nicApplyAppearance();
   const loader=document.getElementById('loader');
   const releaseLoader=()=>{
     if(loader) loader.classList.add('gone');
