@@ -1481,6 +1481,7 @@ const Data = {
 
 /* ---------- routing ---------- */
 function go(v){
+  try{history.replaceState(null,'',location.pathname+location.search+'#'+v);}catch(_){}
   if(v==='birthday' && !isAdmin()){ toast('Birthday cards are for the media team only','err'); v='home'; }
   if(!['home','contact','live','profile','reviews'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
   document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
@@ -1718,7 +1719,7 @@ async function sendPushTest(){
   }catch(error){message.textContent=error.message||'Test notification failed.';toast(message.textContent,'err');}
   finally{button.textContent='Send Test Notification';await renderPushAdminSettings();}
 }
-async function nicSendPush(title,message,url='/'){
+async function nicSendPush(title,message,url='/',notificationKey=null){
   if(!LIVE||!session||!isAdmin())return;
   try{
     const {data:{session:authSession}}=await sb.auth.getSession();
@@ -1726,7 +1727,7 @@ async function nicSendPush(title,message,url='/'){
     const response=await fetch('/api/push-send',{
       method:'POST',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+authSession.access_token},
-      body:JSON.stringify({title,body:message,url})
+      body:JSON.stringify({title,body:message,url,notificationKey})
     });
     if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.message||'Notification could not be sent.');}
     const result=await response.json();
@@ -2117,17 +2118,18 @@ function renderEvents(){
 function rsvp(t){ if(!session){toast('Please sign in to RSVP','err');openAuth();return;} toast("You're registered for "+t+' ✅','ok'); }
 function openEventModal(){ if(!isAdmin()){toast('Staff access required','err');return;} openModal('eventModal'); }
 async function saveEvent(){
+  let createdEvent=null;
   const t=document.getElementById('evTitle').value.trim();
   const d=document.getElementById('evDate').value;
   if(!t||!d){toast('Title and date required','err');return;}
   const ev={title:t,event_date:d,event_time:document.getElementById('evTime').value,location:document.getElementById('evLoc').value,category:document.getElementById('evCat').value};
   try{
-    if(LIVE){ const {error}=await sb.from('events').insert(ev); if(error) throw error; }
+    if(LIVE){ const {data,error}=await sb.from('events').insert(ev).select('id').single(); if(error) throw error; createdEvent=data; }
     else { DB.events.push(mapEvent({...ev,id:Date.now()})); await saveDemo(); }
     await Data.loadContent(); closeModal('eventModal'); renderEvents(); renderCalendar(); renderAdmin();
     document.getElementById('evTitle').value='';
     toast('Event scheduled 📌','ok');
-    nicSendPush('New programme: '+t,'A new programme has been added to the NIC Assembly calendar.','/');
+    nicSendPush('New programme: '+t,'A new programme has been added to the NIC Assembly calendar.','/#events',createdEvent?.id?'event:'+createdEvent.id:null);
   }catch(e){ toast(e.message||'Could not save event','err'); }
 }
 
@@ -2181,6 +2183,7 @@ function previewFlyer(e){
   r.readAsDataURL(file);
 }
 async function publishFlyer(){
+  let createdFlyer=null;
   const title=document.getElementById('flTitle').value.trim();
   if(!title){toast('Enter a title','err');return;}
   const type=document.getElementById('flType').value, cap=document.getElementById('flCap').value;
@@ -2193,15 +2196,16 @@ async function publishFlyer(){
         if(up.error) throw up.error;
         image_url=sb.storage.from('flyers').getPublicUrl(path).data.publicUrl;
       }
-      const {error}=await sb.from('flyers').insert({title,type,caption:cap,image_url});
+      const {data,error}=await sb.from('flyers').insert({title,type,caption:cap,image_url}).select('id').single();
       if(error) throw error;
+      createdFlyer=data;
     }else{
       DB.flyers.push({id:Date.now(),title,type,cap,img:flyerImgData,grad:'a',date:Date.now()}); await saveDemo();
     }
     await Data.loadContent(); closeModal('flyerModal'); renderFlyers(); renderAdmin();
     document.getElementById('flTitle').value=''; document.getElementById('flCap').value='';
     toast('Flyer published 📢','ok');
-    nicSendPush(type==='announcement'?'New announcement from NIC Assembly':'New NIC Assembly flyer',title+(cap?' — '+cap:''),'/');
+    nicSendPush(type==='announcement'?'New announcement from NIC Assembly':'New NIC Assembly flyer',title+(cap?' — '+cap:''),'/#flyers',createdFlyer?.id?'flyer:'+createdFlyer.id:null);
   }catch(e){ toast(e.message||'Could not publish flyer','err'); }
 }
 async function deleteFlyer(id){
@@ -3142,6 +3146,9 @@ async function shareEvent(encodedId){
 
 
 
+</script>
+<script>
+window.addEventListener('load',()=>{const target=location.hash.slice(1);if(['events','flyers'].includes(target)){setTimeout(()=>{try{go(target);}catch(e){console.warn('Could not open notification destination:',e);}},1200);}});
 </script>
 </body>
 </html>

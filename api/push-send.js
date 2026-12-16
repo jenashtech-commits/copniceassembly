@@ -50,10 +50,32 @@ export default async function handler(req, res) {
     const subject = settings.subject || 'mailto:copnicassembly@gmail.com';
 
     const body = req.body || {};
+    const notificationKey = typeof body.notificationKey === 'string' ? body.notificationKey.trim().slice(0, 160) : '';
     const title = typeof body.title === 'string' ? body.title.trim().slice(0, 100) : '';
     const message = typeof body.body === 'string' ? body.body.trim().slice(0, 240) : '';
     const url = typeof body.url === 'string' && body.url.startsWith('/') ? body.url.slice(0, 300) : '/';
     if (!title || !message) return res.status(400).json({ message: 'A notification title and message are required.' });
+
+    if (notificationKey) {
+      const claimResponse = await fetch(
+        supabaseUrl.replace(/\/$/, '') + '/rest/v1/push_notification_logs?on_conflict=notification_key',
+        {
+          method: 'POST',
+          headers: {
+            apikey: serviceKey,
+            Authorization: 'Bearer ' + serviceKey,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=ignore-duplicates,return=representation'
+          },
+          body: JSON.stringify({ notification_key: notificationKey, title, created_by: user.id })
+        }
+      );
+      if (!claimResponse.ok) throw new Error('Could not verify whether this notification was already sent.');
+      const claimed = await claimResponse.json();
+      if (!Array.isArray(claimed) || claimed.length === 0) {
+        return res.status(200).json({ sent: 0, total: 0, duplicate: true });
+      }
+    }
 
     const listResponse = await fetch(
       supabaseUrl.replace(/\/$/, '') + '/rest/v1/push_subscriptions?select=id,endpoint,subscription',
