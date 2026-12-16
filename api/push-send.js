@@ -16,8 +16,8 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ message: 'Method not allowed' });
   }
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !anonKey || !serviceKey) {
     return res.status(503).json({ message: 'Push notification service is not configured.' });
@@ -31,7 +31,7 @@ export default async function handler(req, res) {
       { headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey } }
     );
     const profiles = profileResponse.ok ? await profileResponse.json() : [];
-    if (!profiles.length || profiles[0].role !== 'admin') {
+    if (!profiles.length || String(profiles[0]?.role || '').trim().toLowerCase() !== 'admin') {
       return res.status(403).json({ message: 'Administrator access is required.' });
     }
 
