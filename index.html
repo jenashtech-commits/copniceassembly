@@ -445,6 +445,12 @@ footer a:hover{color:var(--yellow-2)}
   background:linear-gradient(135deg,#25d366,#128c4f);display:grid;place-items:center;color:#fff;font-size:1.7rem;
   box-shadow:0 14px 34px -8px rgba(18,140,79,.7);animation:wabounce 2.6s ease-in-out infinite}
 .wa-float:hover{transform:scale(1.08)}
+/* Keep both floating actions fully visible on small screens and above device safe areas */
+@media(max-width:560px){
+  .ai-float{right:14px;bottom:calc(82px + env(safe-area-inset-bottom, 0px));width:52px;height:52px;font-size:1.3rem}
+  .wa-float{right:14px;bottom:calc(14px + env(safe-area-inset-bottom, 0px));width:52px;height:52px;font-size:1.45rem}
+  .ai-float .wa-label,.wa-float .wa-label{display:none}
+}
 .wa-float .ping{position:absolute;inset:0;border-radius:50%;background:#25d366;opacity:.5;animation:ping 2s ease-out infinite;z-index:-1}
 @keyframes ping{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.7);opacity:0}}
 @keyframes wabounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
