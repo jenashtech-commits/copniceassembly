@@ -19,10 +19,7 @@ export default async function handler(req, res) {
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const publicKey = process.env.VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT || 'mailto:copnicassembly@gmail.com';
-  if (!supabaseUrl || !anonKey || !serviceKey || !publicKey || !privateKey) {
+  if (!supabaseUrl || !anonKey || !serviceKey) {
     return res.status(503).json({ message: 'Push notification service is not configured.' });
   }
   try {
@@ -37,6 +34,20 @@ export default async function handler(req, res) {
     if (!profiles.length || profiles[0].role !== 'admin') {
       return res.status(403).json({ message: 'Administrator access is required.' });
     }
+
+    const settingsResponse = await fetch(
+      supabaseUrl.replace(/\/$/, '') + '/rest/v1/push_settings?id=eq.1&select=public_key,private_key,subject',
+      { headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey } }
+    );
+    if (!settingsResponse.ok) throw new Error('Could not load notification settings.');
+    const settingsRows = await settingsResponse.json();
+    const settings = settingsRows[0];
+    if (!settings?.public_key || !settings?.private_key) {
+      return res.status(503).json({ message: 'Push notifications have not been configured by an administrator yet.' });
+    }
+    const publicKey = settings.public_key;
+    const privateKey = settings.private_key;
+    const subject = settings.subject || 'mailto:copnicassembly@gmail.com';
 
     const body = req.body || {};
     const title = typeof body.title === 'string' ? body.title.trim().slice(0, 100) : '';

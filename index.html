@@ -1037,6 +1037,19 @@ footer a:hover{color:var(--yellow-2)}
       <div class="card" style="cursor:pointer" onclick="openFlyerModal()"><div class="ic">＋</div><h3>Publish a Flyer</h3><p>Upload posters, programmes & announcements for the Assembly.</p></div>
       <div class="card" style="cursor:pointer" onclick="openEventModal()"><div class="ic">📌</div><h3>Schedule an Event</h3><p>Add a new event to the calendar and events page.</p></div>
     </div>
+    <div class="card" id="pushAdminPanel" style="margin-top:26px;border:1px solid #dbe4f0">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
+        <div><div class="ic">🔔</div><h3>Push Notification Setup</h3><p class="sec-sub" style="margin-top:6px">Configure background notifications for announcements and programmes. Keys are generated and stored securely by the server.</p></div>
+        <span id="pushAdminStatus" class="admin-tag">Checking status…</span>
+      </div>
+      <div id="pushAdminDetails" style="margin:16px 0;color:var(--muted)">Loading notification settings…</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="pushGenerateBtn" type="button" onclick="generatePushKeys()">Generate Notification Keys</button>
+        <button class="btn btn-ghost" id="pushTestBtn" type="button" onclick="sendPushTest()" disabled>Send Test Notification</button>
+        <button class="btn btn-ghost" type="button" onclick="renderPushAdminSettings()">Refresh Status</button>
+      </div>
+      <p id="pushAdminMessage" role="status" style="margin-top:12px;color:var(--muted);font-size:.88rem">The keys are generated once. They are not displayed in the admin portal.</p>
+    </div>
     <h3 style="margin-top:36px;margin-bottom:14px">Recent Giving</h3>
     <div id="adminDonations"></div>
   </div>
@@ -1631,6 +1644,68 @@ function nicShowPushPrompt(force=false){
     });
   },1200);
 }
+async function nicAdminToken(){
+  const {data:{session:authSession}}=await sb.auth.getSession();
+  if(!authSession?.access_token)throw new Error('Please sign in again.');
+  return authSession.access_token;
+}
+async function renderPushAdminSettings(){
+  const panel=document.getElementById('pushAdminPanel');if(!panel)return;
+  panel.style.display=isAdmin()&&LIVE?'block':'none';
+  if(!isAdmin()||!LIVE)return;
+  const status=document.getElementById('pushAdminStatus'),details=document.getElementById('pushAdminDetails');
+  const generate=document.getElementById('pushGenerateBtn'),test=document.getElementById('pushTestBtn');
+  if(status)status.textContent='Checking status…';
+  if(details)details.textContent='Loading notification settings…';
+  try{
+    const token=await nicAdminToken();
+    const response=await fetch('/api/push-admin-config',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.message||'Could not load notification settings.');
+    status.textContent=data.configured?'Configured':'Not configured';
+    status.style.background=data.configured?'#dcfce7':'#fff1d6';
+    status.style.color=data.configured?'#166534':'#92400e';
+    details.innerHTML='<strong>'+Number(data.registeredDevices||0)+'</strong> registered device(s)<br><span style="font-size:.86rem">Background delivery: '+(data.configured?'Ready for testing':'Waiting for initial setup')+'</span>';
+    generate.textContent=data.configured?'Notification Keys Generated':'Generate Notification Keys';
+    generate.disabled=!!data.configured;
+    generate.title=data.configured?'Keys already exist and cannot be accidentally replaced.':'Generate and securely save the notification keys.';
+    test.disabled=!data.configured||Number(data.registeredDevices||0)<1;
+    test.title=Number(data.registeredDevices||0)<1?'No members have enabled notifications yet.':'Send a test notification to registered devices.';
+  }catch(error){
+    status.textContent='Unable to check';
+    details.textContent=error.message||'Notification settings could not be loaded.';
+    generate.disabled=true;test.disabled=true;
+  }
+}
+async function generatePushKeys(){
+  const button=document.getElementById('pushGenerateBtn'),message=document.getElementById('pushAdminMessage');
+  if(!isAdmin()||!LIVE){toast('Administrator access required.','err');return;}
+  if(!confirm('Generate and securely save the NIC Assembly notification keys? This is a one-time setup.'))return;
+  button.disabled=true;button.textContent='Generating…';message.textContent='Generating keys and saving them securely on the server…';
+  try{
+    const token=await nicAdminToken();
+    const response=await fetch('/api/push-admin-config',{method:'POST',headers:{Authorization:'Bearer '+token}});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.message||'Could not generate notification keys.');
+    message.textContent='Notification keys have been generated and securely stored. The private key is not displayed.';
+    toast('Notification setup completed.','ok');
+    await renderPushAdminSettings();
+  }catch(error){message.textContent=error.message||'Notification setup failed.';toast(message.textContent,'err');button.disabled=false;button.textContent='Try Again';}
+}
+async function sendPushTest(){
+  const button=document.getElementById('pushTestBtn'),message=document.getElementById('pushAdminMessage');
+  if(!isAdmin()||!LIVE)return;
+  button.disabled=true;button.textContent='Sending…';message.textContent='Sending a test notification to members who have enabled notifications…';
+  try{
+    const token=await nicAdminToken();
+    const response=await fetch('/api/push-send',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({title:'NIC Assembly Notification Test',body:'Your device is ready to receive important Assembly announcements and programme updates.',url:'/'})});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.message||'Test notification could not be sent.');
+    message.textContent='Test sent to '+result.sent+' of '+result.total+' registered device(s). Delivery depends on each device being online and notifications being allowed.';
+    toast('Test notification request completed.','ok');
+  }catch(error){message.textContent=error.message||'Test notification failed.';toast(message.textContent,'err');}
+  finally{button.textContent='Send Test Notification';await renderPushAdminSettings();}
+}
 async function nicSendPush(title,message,url='/'){
   if(!LIVE||!session||!isAdmin())return;
   try{
@@ -2144,6 +2219,7 @@ async function deleteEvent(id){
    ADMIN
    ============================================================ */
 function renderAdmin(){
+  renderPushAdminSettings();
   document.getElementById('statFlyers').textContent=DB.flyers.length;
   document.getElementById('statEvents').textContent=DB.events.length;
   document.getElementById('statGifts').textContent=DB.donations.length;
