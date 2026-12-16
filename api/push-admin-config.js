@@ -1,22 +1,33 @@
 import webpush from 'web-push';
 
 async function getAdmin(req) {
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  // Match the same Supabase project used by the browser client first.
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !anonKey || !serviceKey) {
+    return { error: 'Push notification server configuration is incomplete.', status: 503 };
+  }
   const authorization = req.headers.authorization || '';
   const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
-  if (!supabaseUrl || !anonKey || !serviceKey || !token) return null;
+  if (!token) return { error: 'Please sign in again.', status: 401 };
   const base = supabaseUrl.replace(/\/$/, '');
   const auth = await fetch(base + '/auth/v1/user', { headers: { apikey: anonKey, Authorization: 'Bearer ' + token } });
-  if (!auth.ok) return null;
+  if (!auth.ok) return { error: 'Your sign-in session could not be verified. Please sign out and sign in again.', status: 401 };
   const user = await auth.json();
-  if (!user?.id) return null;
+  if (!user?.id) return { error: 'Your sign-in session could not be verified. Please sign out and sign in again.', status: 401 };
   const profile = await fetch(base + '/rest/v1/profiles?id=eq.' + encodeURIComponent(user.id) + '&select=role', {
     headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey }
   });
-  const rows = profile.ok ? await profile.json() : [];
-  if (!rows.length || rows[0].role !== 'admin') return null;
+  if (!profile.ok) {
+    console.error('Push admin profile lookup failed:', profile.status, (await profile.text()).slice(0, 300));
+    return { error: 'The administrator profile could not be checked. Please try again later.', status: 502 };
+  }
+  const rows = await profile.json();
+  const role = String(rows[0]?.role || '').trim().toLowerCase();
+  if (role !== 'admin') {
+    return { error: 'This signed-in account is not marked as an administrator in the connected Assembly database.', status: 403 };
+  }
   return { userId: user.id, base, serviceKey };
 }
 
@@ -37,7 +48,7 @@ export default async function handler(req, res) {
   }
   try {
     const identity = await getAdmin(req);
-    if (!identity) return res.status(403).json({ message: 'Administrator access is required.' });
+    if (identity.error) return res.status(identity.status).json({ message: identity.error });
 
     if (req.method === 'POST') {
       const existing = await readSettings(identity);
