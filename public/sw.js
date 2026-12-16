@@ -1,7 +1,6 @@
 /* NIC Assembly PWA service worker.
-   Only the public offline fallback page is cached.
-   Authenticated pages, member data, Supabase responses and live content are never cached. */
-const CACHE_NAME = 'nic-assembly-pwa-v1';
+   Public offline fallback only; authenticated content and API data are never cached. */
+const CACHE_NAME = 'nic-assembly-pwa-v2';
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', event => {
@@ -26,14 +25,46 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || request.mode !== 'navigate') return;
-
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-
   event.respondWith(
     fetch(request).then(response => {
       if (response && response.ok) return response;
       return caches.match(OFFLINE_URL);
     }).catch(() => caches.match(OFFLINE_URL))
   );
+});
+
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; }
+  catch (_) { data = { title: 'NIC Assembly', body: event.data ? event.data.text() : 'You have a new update.' }; }
+  const title = typeof data.title === 'string' ? data.title : 'NIC Assembly';
+  const options = {
+    body: typeof data.body === 'string' ? data.body : 'There is a new update from NIC Assembly.',
+    icon: data.icon || '/icon-192.png',
+    badge: data.badge || '/icon-192.png',
+    data: { url: typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/' },
+    tag: data.tag || 'nic-assembly-update',
+    renotify: true
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(
+    event.notification.data && event.notification.data.url || '/',
+    self.location.origin
+  ).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        await client.navigate(target);
+        return client.focus();
+      }
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(target);
+  })());
 });
