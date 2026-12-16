@@ -244,6 +244,7 @@ main{max-width:1240px;margin:0 auto;padding:0 22px}
 .flyer .cap{padding:14px 16px}
 .flyer .cap h4{font-size:1rem}
 .flyer .cap p{color:var(--muted);font-size:.82rem;margin-top:3px}
+.notification-list{display:grid;gap:14px;max-width:900px}.notification-card{display:flex;gap:16px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow-sm)}.notification-card.unread{border-left:4px solid var(--blue-2);background:#fbfcff}.notification-icon{width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:var(--blue-soft);display:grid;place-items:center;font-size:1.35rem}.notification-content{min-width:0;flex:1}.notification-content h3{font-size:1.05rem;margin-bottom:5px}.notification-content p{color:var(--muted);font-size:.92rem;line-height:1.55}.notification-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.76rem;margin-top:9px}.notification-unread{font-size:.68rem;font-weight:800;color:var(--blue-2);text-transform:uppercase;letter-spacing:.08em}.notification-count{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#dc2626;color:#fff;font-size:.62rem;font-weight:800;vertical-align:middle;margin-left:3px}.notification-card .btn{flex-shrink:0}@media(max-width:560px){.notification-card{padding:15px;gap:11px}.notification-icon{width:40px;height:40px;flex-basis:40px}.notification-card .btn{padding:8px 10px;font-size:.78rem}}
 .empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
 .empty-state .e-ic{font-size:3rem;margin-bottom:10px}
 
@@ -510,7 +511,7 @@ footer a:hover{color:var(--yellow-2)}
 .profile-card h3{font-size:1.25rem;margin-bottom:5px}.profile-meta{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:18px}
 @media(max-width:767px){
   body.app-loaded{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
-  body.app-loaded .app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
+  body.app-loaded .app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
   .app-bottom-nav button{appearance:none;border:0;background:transparent;color:#727b9d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px 2px;font:600 .69rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;border-radius:12px;transition:color .18s,background .18s}
   .app-bottom-nav button .bn-icon{display:grid;place-items:center;width:42px;height:27px;border-radius:18px;font-size:1.35rem;line-height:1;color:inherit}
   .app-bottom-nav button.active{color:var(--blue);font-weight:800}
@@ -576,6 +577,7 @@ footer a:hover{color:var(--yellow-2)}
     <nav class="nav-links" id="navLinks">
       <a onclick="go('calendar')" data-v="calendar">Calendar</a>
       <a onclick="go('flyers')" data-v="flyers">Flyers</a>
+      <a onclick="go('notifications')" data-v="notifications">Notifications <span class="notification-count" id="notificationBadge" hidden></span></a>
       <a onclick="go('contact')" data-v="contact">Contact</a>
       <a onclick="go('reviews')" data-v="reviews">Visitor Reviews</a>
       <a onclick="go('admin')" data-v="admin" id="adminLink" style="display:none">Admin <span class="admin-tag">staff</span></a>
@@ -836,6 +838,17 @@ footer a:hover{color:var(--yellow-2)}
   </div>
 </section>
 
+<!-- ============ NOTIFICATIONS ============ -->
+<section class="view" id="view-notifications">
+  <div class="section">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div><span class="kicker">🔔 NIC Assembly Updates</span><h2 class="sec-title">Notifications</h2><p class="sec-sub">Official announcements and programme updates from NIC Assembly.</p></div>
+      <button class="btn btn-ghost" onclick="nicMarkAllNotificationsRead()">Mark all as read</button>
+    </div>
+    <div id="notificationList" class="notification-list" style="margin-top:28px"></div>
+  </div>
+</section>
+
 <!-- ============ GALLERY ============ -->
 <section class="view" id="view-gallery">
   <div class="section">
@@ -1060,6 +1073,7 @@ footer a:hover{color:var(--yellow-2)}
 <nav class="app-bottom-nav" id="appBottomNav" aria-label="Main navigation">
   <button type="button" data-bottom="officers" onclick="go('officers')" aria-label="Officers"><span class="bn-icon">♙</span><span>Officers</span></button>
   <button type="button" data-bottom="media" onclick="go('media')" aria-label="Media"><span class="bn-icon">♫</span><span>Media</span></button>
+  <button type="button" data-bottom="notifications" onclick="go('notifications')" aria-label="Notifications"><span class="bn-icon">♧</span><span>Alerts <span class="notification-count" id="bottomNotificationBadge" hidden></span></span></button>
   <button type="button" data-bottom="profile" onclick="go('profile')" aria-label="Profile"><span class="bn-icon">☻</span><span>Profile</span></button>
   <button type="button" data-bottom="reviews" onclick="go('reviews')" aria-label="Visitor Feedback"><span class="bn-icon">💬</span><span>Feedback</span></button>
   <button type="button" data-bottom="home" onclick="go('home')" aria-label="Home" class="active"><span class="bn-icon">⌂</span><span>Home</span></button>
@@ -1369,7 +1383,7 @@ const store = {
 const J = (s,f)=>{ try{return JSON.parse(s)}catch(e){return f} };
 
 /* ---------- app state ---------- */
-let DB = { flyers:[], events:[], donations:[], gallery:[], media:[], officers:[] };
+let DB = { flyers:[], events:[], donations:[], gallery:[], media:[], officers:[], notifications:[] };
 let demoUsers = [];
 let session = null;          // {name,email,role}
 let calDate = new Date();
@@ -1443,22 +1457,25 @@ async function saveDemo(){ await store.set('nic_db', JSON.stringify({flyers:DB.f
 const Data = {
   async loadContent(){
     if(LIVE){
-      const [f,e,gal,med,off] = await Promise.all([
+      const [f,e,gal,med,off,notifications] = await Promise.all([
         sb.from('flyers').select('*').order('created_at',{ascending:false}),
         sb.from('events').select('*').order('event_date',{ascending:true}),
         sb.from('gallery').select('*').order('created_at',{ascending:false}),
         sb.from('media').select('*').order('created_at',{ascending:false}),
-        sb.from('officers').select('*').order('sort',{ascending:true})
+        sb.from('officers').select('*').order('sort',{ascending:true}),
+        sb.from('app_notifications').select('*').order('created_at',{ascending:false}).limit(100)
       ]);
       DB.flyers=(f.data||[]).map(mapFlyer);
       DB.events=(e.data||[]).map(mapEvent);
       DB.gallery=(gal.data||[]).map(mapGal);
       DB.media=(med.data||[]).map(mapMedia);
       DB.officers=(off.data||[]).map(mapOfficer);
+      DB.notifications=(notifications.data||[]).map(n=>({id:n.id,title:n.title,body:n.body,url:n.url,category:n.category,createdAt:n.created_at}));
       await this.loadDonations();
     }else{
       const raw=await store.get('nic_db');
       if(raw){const o=J(raw,null); if(o){DB.flyers=o.flyers||[];DB.events=o.events||[];DB.donations=o.donations||[];DB.gallery=o.gallery||[];DB.media=o.media||[];DB.officers=o.officers||[];demoUsers=o.users||[];}}
+      DB.notifications=[];
       seed(); await saveDemo();
     }
   },
@@ -1483,7 +1500,7 @@ const Data = {
 function go(v){
   try{history.replaceState(null,'',location.pathname+location.search+'#'+v);}catch(_){}
   if(v==='birthday' && !isAdmin()){ toast('Birthday cards are for the media team only','err'); v='home'; }
-  if(!['home','contact','live','profile','reviews'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
+  if(!['home','contact','live','profile','reviews','notifications'].includes(v) && !session){ pendingGo=v; toast('Please sign in to continue','err'); openAuth(); return; }
   document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
   const target=document.getElementById('view-'+v);
   if(!target){ toast('This section is not available yet','err'); return; }
@@ -1493,6 +1510,7 @@ function go(v){
   document.getElementById('navLinks').classList.remove('open');
   window.scrollTo({top:0,behavior:'smooth'});
   if(v==='calendar') renderCalendar();
+  if(v==='notifications') renderNotifications();
   if(v==='admin') renderAdmin();
   if(v==='live') renderLive();
   if(v==='officers') renderOfficers();
@@ -2161,6 +2179,35 @@ function dayEvents(ds){ toast(DB.events.filter(e=>e.date===ds).map(e=>e.title).j
    ============================================================ */
 let flyerFilter='all', flyerImgData=null, flyerFile=null;
 const flyGrads={a:'linear-gradient(150deg,#11267e,#3f63ec)',b:'linear-gradient(150deg,#1d3fc4,#16308f)',c:'linear-gradient(150deg,#0e2270,#1d3fc4)'};
+
+const NIC_NOTIFICATION_READ_KEY='nic-notifications-read-v1';
+function nicReadNotificationIds(){try{return JSON.parse(localStorage.getItem(NIC_NOTIFICATION_READ_KEY)||'[]').map(String);}catch(e){return[];}}
+function nicSaveNotificationIds(ids){try{localStorage.setItem(NIC_NOTIFICATION_READ_KEY,JSON.stringify([...new Set(ids.map(String))]));}catch(e){}}
+function nicUpdateNotificationBadges(){
+  const read=new Set(nicReadNotificationIds()),unread=(DB.notifications||[]).filter(n=>!read.has(String(n.id))).length;
+  ['notificationBadge','bottomNotificationBadge'].forEach(id=>{const el=document.getElementById(id);if(!el)return;el.hidden=!unread;el.textContent=unread>99?'99+':String(unread);});
+}
+function nicMarkNotificationRead(id){const ids=nicReadNotificationIds();ids.push(String(id));nicSaveNotificationIds(ids);}
+function nicMarkAllNotificationsRead(){nicSaveNotificationIds((DB.notifications||[]).map(n=>String(n.id)));renderNotifications();}
+function nicOpenNotification(id,encodedUrl){
+  nicMarkNotificationRead(id);nicUpdateNotificationBadges();
+  let target='flyers';
+  try{const u=new URL(decodeURIComponent(encodedUrl),window.location.origin);const requested=u.searchParams.get('section')||u.hash.slice(1);if(['events','flyers'].includes(requested))target=requested;}catch(e){}
+  go(target);
+}
+function renderNotifications(){
+  const list=document.getElementById('notificationList');if(!list){nicUpdateNotificationBadges();return;}
+  const items=DB.notifications||[],read=new Set(nicReadNotificationIds());
+  nicUpdateNotificationBadges();
+  if(!items.length){list.innerHTML=emptyState('🔔','No notifications yet','Official NIC Assembly announcements and programme updates will appear here.');return;}
+  list.innerHTML=items.map(n=>{
+    const unread=!read.has(String(n.id)),date=n.createdAt?new Date(n.createdAt).toLocaleString():'';
+    const category=(n.category||'update').toLowerCase();
+    const icon=category==='programme'?'📅':category==='announcement'?'📢':'🔔';
+    return '<article class="notification-card '+(unread?'unread':'')+'"><div class="notification-icon">'+icon+'</div><div class="notification-content"><h3>'+esc(n.title)+'</h3><p>'+esc(n.body||'')+'</p><div class="notification-meta"><span>'+esc(category)+'</span><span>'+esc(date)+'</span>'+(unread?'<span class="notification-unread">Unread</span>':'')+'</div></div><button class="btn btn-primary" onclick="nicOpenNotification(\''+esc(n.id)+'\',\''+encodeURIComponent(n.url||'/')+'\')">View</button></article>';
+  }).join('');
+}
+
 function renderFlyers(){
   const grid=document.getElementById('flyerGrid');
   let list=[...DB.flyers].sort((a,b)=>(b.date||0)-(a.date||0));
@@ -3043,7 +3090,7 @@ async function loadPaymentConfig(){
 
 /* ---------- INIT ---------- */
 function renderAppViews(){
-  renderAuth(); renderEvents(); renderFlyers(); renderCalendar(); renderAdmin(); renderTmplRow(); renderMinistries(); renderGallery(); renderMedia(); renderLive();
+  renderAuth(); renderEvents(); renderFlyers(); renderNotifications(); renderCalendar(); renderAdmin(); renderTmplRow(); renderMinistries(); renderGallery(); renderMedia(); renderLive();
   if(logoImg.complete) drawBday(); else logoImg.onload=drawBday;
   if(document.fonts&&document.fonts.ready){ document.fonts.ready.then(function(){ drawBday(); }); }
   showModeBadge();
