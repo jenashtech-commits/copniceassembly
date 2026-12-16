@@ -492,7 +492,7 @@ footer a:hover{color:var(--yellow-2)}
   .nav-links{display:none;position:absolute;top:70px;left:0;right:0;background:#fff;flex-direction:column;padding:14px;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
   .nav-links.open{display:flex}
   .nav-links a{width:100%}
-  .nav-links a[data-v="notifications"],.nav-links a[data-v="appearance"]{display:none}
+  .nav-links a[data-v="appearance"]{display:none}
   .nav-dd{width:100%}
   .nav-dd-menu{position:static;display:block;box-shadow:none;border:none;padding:4px 0 4px 14px;min-width:0}
   .menu-toggle{display:block}
@@ -512,11 +512,13 @@ footer a:hover{color:var(--yellow-2)}
 .profile-card h3{font-size:1.25rem;margin-bottom:5px}.profile-meta{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:18px}
 @media(max-width:767px){
   body.app-loaded{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
-  body.app-loaded .app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
-  .app-bottom-nav button{appearance:none;border:0;background:transparent;color:#727b9d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px 2px;font:600 .69rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;border-radius:12px;transition:color .18s,background .18s}
-  .app-bottom-nav button .bn-icon{display:grid;place-items:center;width:42px;height:27px;border-radius:18px;font-size:1.35rem;line-height:1;color:inherit}
-  .app-bottom-nav button.active{color:var(--blue);font-weight:800}
-  .app-bottom-nav button.active .bn-icon{background:var(--blue-soft)}
+  body.app-loaded .app-bottom-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(17,38,126,.10);backdrop-filter:blur(16px)}
+  .app-bottom-nav button{appearance:none;border:0;background:transparent;color:#727b9d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px 2px;font:700 .68rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;border-radius:12px;transition:color .18s,background .18s,transform .18s}
+  .app-bottom-nav button .bn-icon{display:grid;place-items:center;width:38px;height:26px;border-radius:13px;font-size:1.18rem;font-weight:900;line-height:1;color:inherit;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(225,231,248,.92));text-shadow:0 1px 0 rgba(255,255,255,.9),0 2px 2px rgba(17,38,126,.18);box-shadow:inset 0 1px 2px rgba(255,255,255,.95),0 3px 6px rgba(17,38,126,.14)}
+  .app-bottom-nav button.active{color:var(--blue);font-weight:900}
+  .app-bottom-nav button.active .bn-icon{background:linear-gradient(145deg,#fff,var(--blue-soft));box-shadow:inset 0 1px 2px rgba(255,255,255,.95),0 4px 9px rgba(17,38,126,.2);transform:translateY(-2px)}
+  .app-bottom-nav button[data-bottom="home"] .bn-icon{width:42px;height:30px;font-size:1.32rem;background:linear-gradient(145deg,var(--blue-3),var(--blue));color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 2px rgba(255,255,255,.35),0 4px 10px rgba(17,38,126,.28)}
+  .app-bottom-nav button[data-bottom="home"].active .bn-icon{background:linear-gradient(145deg,var(--blue-3),var(--blue));color:#fff}
 }
 @media(max-width:560px){
   body.app-loaded{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
@@ -1143,13 +1145,11 @@ body[data-nic-mode="dark"] .btn-ghost{background:#172235;color:var(--ink);border
 
 <!-- FIXED MOBILE-STYLE APP NAVIGATION -->
 <nav class="app-bottom-nav" id="appBottomNav" aria-label="Main navigation">
-  <button type="button" data-bottom="officers" onclick="go('officers')" aria-label="Officers"><span class="bn-icon">♙</span><span>Officers</span></button>
   <button type="button" data-bottom="media" onclick="go('media')" aria-label="Media"><span class="bn-icon">♫</span><span>Media</span></button>
-  <button type="button" data-bottom="notifications" onclick="go('notifications')" aria-label="Notifications"><span class="bn-icon">♧</span><span>Alerts <span class="notification-count" id="bottomNotificationBadge" hidden></span></span></button>
-  <button type="button" data-bottom="profile" onclick="go('profile')" aria-label="Profile"><span class="bn-icon">☻</span><span>Profile</span></button>
-  <button type="button" data-bottom="appearance" onclick="go('appearance')" aria-label="Appearance"><span class="bn-icon">◐</span><span>Theme</span></button>
-  <button type="button" data-bottom="reviews" onclick="go('reviews')" aria-label="Visitor Feedback"><span class="bn-icon">💬</span><span>Feedback</span></button>
+  <button type="button" data-bottom="officers" onclick="go('officers')" aria-label="Officers"><span class="bn-icon">♙</span><span>Officers</span></button>
   <button type="button" data-bottom="home" onclick="go('home')" aria-label="Home" class="active"><span class="bn-icon">⌂</span><span>Home</span></button>
+  <button type="button" data-bottom="appearance" onclick="go('appearance')" aria-label="Appearance"><span class="bn-icon">◐</span><span>Theme</span></button>
+  <button type="button" data-bottom="profile" onclick="go('profile')" aria-label="Profile"><span class="bn-icon">☻</span><span>Profile</span></button>
 </nav>
 
 
