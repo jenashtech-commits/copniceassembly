@@ -492,6 +492,7 @@ footer a:hover{color:var(--yellow-2)}
   .nav-links{display:none;position:absolute;top:70px;left:0;right:0;background:#fff;flex-direction:column;padding:14px;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
   .nav-links.open{display:flex}
   .nav-links a{width:100%}
+  .nav-links a[data-v="notifications"],.nav-links a[data-v="appearance"]{display:none}
   .nav-dd{width:100%}
   .nav-dd-menu{position:static;display:block;box-shadow:none;border:none;padding:4px 0 4px 14px;min-width:0}
   .menu-toggle{display:block}
@@ -628,6 +629,8 @@ body[data-nic-mode="dark"] .btn-ghost{background:#172235;color:var(--ink);border
       <a onclick="go('flyers')" data-v="flyers">Flyers</a>
       <a onclick="go('contact')" data-v="contact">Contact</a>
       <a onclick="go('reviews')" data-v="reviews">Visitor Reviews</a>
+      <a onclick="go('notifications')" data-v="notifications">Notifications <span class="notification-count" id="notificationBadge" hidden></span></a>
+      <a onclick="go('appearance')" data-v="appearance">Appearance</a>
       <a onclick="go('admin')" data-v="admin" id="adminLink" style="display:none">Admin <span class="admin-tag">staff</span></a>
     </nav>
     <span id="authArea" class="auth-area"></span>
