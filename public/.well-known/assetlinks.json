@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.copnicassembly.nicassembly",
+      "sha256_cert_fingerprints": [
+        "FE:D8:D4:75:6D:53:42:64:BC:27:89:44:21:B4:46:3E:3F:44:25:D3:36:3B:06:D4:C7:96:20:CE:C4:9B:D6:9D"
+      ]
+    }
+  }
+]
