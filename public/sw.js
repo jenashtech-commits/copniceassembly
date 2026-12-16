@@ -59,12 +59,21 @@ self.addEventListener('notificationclick', event => {
   ).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const client of windows) {
-      if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-        await client.navigate(target);
-        return client.focus();
+    const appWindow = windows.find(client =>
+      client.url.startsWith(self.location.origin) && 'focus' in client
+    );
+    if (appWindow) {
+      try {
+        if ('navigate' in appWindow) await appWindow.navigate(target);
+        await appWindow.focus();
+        return;
+      } catch (error) {
+        // If the existing app window cannot be navigated, open the target directly.
       }
     }
-    if (self.clients.openWindow) return self.clients.openWindow(target);
+    if (self.clients.openWindow) {
+      try { return await self.clients.openWindow(target); }
+      catch (error) { console.error('Could not open notification destination:', error); }
+    }
   })());
 });

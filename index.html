@@ -3089,6 +3089,11 @@ async function init(){
     await Data.loadContent();
     renderAppViews();
     if(session) nicShowPushPrompt();
+    // Process notification deep links only after the saved login session and app data are restored.
+    const notificationTarget=location.hash.slice(1);
+    if(['events','flyers'].includes(notificationTarget)){
+      try{go(notificationTarget);}catch(e){console.warn('Could not open notification destination:',e);}
+    }
   }catch(error){
     console.error('NIC content refresh failed:',error);
     showModeBadge();
@@ -3146,9 +3151,6 @@ async function shareEvent(encodedId){
 
 
 
-</script>
-<script>
-window.addEventListener('load',()=>{const target=location.hash.slice(1);if(['events','flyers'].includes(target)){setTimeout(()=>{try{go(target);}catch(e){console.warn('Could not open notification destination:',e);}},1200);}});
 </script>
 </body>
 </html>
