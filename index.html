@@ -312,6 +312,25 @@ footer a:hover{color:var(--yellow-2)}
 .min-pill span{font-size:1.1rem}
 .min-hl{outline:3px solid var(--yellow);box-shadow:0 0 0 7px rgba(255,198,11,.25)!important;transform:translateY(-5px)}
 .home-ministry-grid{margin-top:24px}
+.home-upcoming-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.home-event-card{display:flex;align-items:center;gap:14px;min-width:0;padding:18px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-sm);cursor:pointer;transition:transform .2s,box-shadow .2s}
+.home-event-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.home-event-date{flex:0 0 66px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-radius:14px;background:linear-gradient(145deg,var(--blue),var(--blue-2));color:#fff}
+.home-event-date span,.home-event-date small{font-size:.68rem;font-weight:800;letter-spacing:.08em}
+.home-event-date b{font-family:'Bricolage Grotesque';font-size:1.8rem;line-height:1.1}
+.home-event-info{flex:1;min-width:0}.home-event-info h3{font-size:1rem;line-height:1.3;margin:7px 0}
+.home-event-info p{font-size:.78rem;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.home-event-arrow{font-size:1.25rem;font-weight:900;color:var(--blue-2)}
+.home-upcoming-empty{display:grid;justify-items:center;text-align:center;gap:7px;padding:26px;border:1px dashed var(--line);border-radius:18px;color:var(--muted)}
+.home-upcoming-empty>span{font-size:1.8rem}.home-upcoming-empty b{color:var(--ink)}
+.home-ministry-grid .ministry-home-card{height:100%;overflow:hidden}
+.home-ministry-grid .ministry-photo-strip{margin:-24px -24px 16px;border-radius:16px 16px 12px 12px}
+.home-ministry-grid .ministry-photo-strip img{height:150px}
+.ministry-photo-placeholder{height:150px;margin:-24px -24px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;background:radial-gradient(circle at 80% 20%,rgba(255,255,255,.28),transparent 36%),linear-gradient(135deg,var(--ministry-color),#152b53)}
+.ministry-photo-placeholder span{font-size:2.8rem;filter:drop-shadow(0 5px 5px rgba(0,0,0,.25))}
+.ministry-photo-placeholder small{font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;opacity:.9}
+@media(max-width:850px){.home-upcoming-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.home-upcoming-grid{grid-template-columns:1fr}.home-event-card{padding:14px}.home-ministry-grid .ministry-photo-strip img{height:110px}.ministry-photo-placeholder{height:132px}}
 .home-ministry-grid .card{height:100%;overflow:hidden}
 .home-ministry-grid .ministry-photo-strip{margin:-24px -24px 16px;border-radius:16px 16px 12px 12px}
 .home-ministry-grid .ministry-photo-strip img{height:150px}
@@ -674,6 +693,21 @@ body[data-nic-mode="dark"] .btn-ghost{background:#172235;color:var(--ink);border
     <div class="verse-foot"><span class="verse-ref"></span><button class="verse-btn" onclick="newVerse()">↻ Another verse</button></div>
   </div>
 
+  <div class="section" style="padding-top:0">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px">
+      <div><span class="kicker">📰 Latest updates</span><h2 class="sec-title">Latest Programme Flyers & Posters</h2><p class="sec-sub">See the newest programmes and announcements from NIC Assembly.</p></div>
+      <button class="btn btn-ghost" onclick="go('flyers')">View all →</button>
+    </div>
+    <div class="flyer-grid" id="homeFlyers"></div>
+  </div>
+
+  <div class="section home-top-updates">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px">
+      <div><span class="kicker">📅 Coming Up</span><h2 class="sec-title">Upcoming Programmes</h2><p class="sec-sub">The next opportunities to worship, learn and serve together.</p></div>
+      <button class="btn btn-ghost" onclick="go('events')">All events →</button>
+    </div>
+    <div id="homeUpcomingEvents" class="home-upcoming-grid"></div>
+  </div>
   <div class="section">
     <span class="kicker">⏰ Join Us</span>
     <h2 class="sec-title">Service Times</h2>
@@ -722,13 +756,7 @@ body[data-nic-mode="dark"] .btn-ghost{background:#172235;color:var(--ink);border
     <div class="cards g3 home-ministry-grid" id="homeMinistries"></div>
   </div>
 
-  <div class="section" style="padding-top:0">
-    <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px">
-      <div><span class="kicker">📰 Latest updates</span><h2 class="sec-title">Latest Programme Flyers & Posters</h2><p class="sec-sub">See the newest programmes and announcements from NIC Assembly.</p></div>
-      <button class="btn btn-ghost" onclick="go('flyers')">View all →</button>
-    </div>
-    <div class="flyer-grid" id="homeFlyers"></div>
-  </div>
+
 </section>
 
 <!-- ============ MINISTRIES ============ -->
@@ -1657,23 +1685,23 @@ const MINISTRIES=[
   {key:'chaplaincy',name:'Chaplaincy Ministry',ic:'✝️',color:'#11267e',desc:'Provides spiritual care and counsel in institutions — security services, hospitals, schools and workplaces — through trained chaplains.'},
 ];
 function ministryCard(m){
-  const ministryGalleryTitles={
-    children:"CHILDREN MINISTRY WEEK",
-    youth:"Youth Ministry",
-    pemem:"PEMEM WEEK"
+  const ministryAliases={
+    children:["children","children's ministry","children ministry week"],youth:["youth","youth ministry"],
+    evangelism:["evangelism","soul winning"],women:["women","women's ministry","women ministry"],
+    pemem:["pemem","men's ministry","men ministry"],hum:["home and urban missions","home & urban missions","hum"],
+    chieftaincy:["chieftaincy","chiefs","queen mothers"],prisons:["prisons ministry","prisons"],
+    guilds:["pent guilds","workers guild","workers' guild"],som:["schools outreach","som","school outreach"],
+    chaplaincy:["chaplaincy"]
   };
-  const galleryTitle=ministryGalleryTitles[m.key];
-  const ministryPhotos=galleryTitle
-    ? DB.gallery.filter(g=>(g.title||"").trim().toLowerCase()===galleryTitle.toLowerCase())
-        .sort((a,b)=>(b.date||0)-(a.date||0)).slice(0,3)
-    : [];
+  const terms=ministryAliases[m.key]||[m.name.toLowerCase()];
+  const ministryPhotos=DB.gallery.filter(g=>{
+    const albumText=((g.title||'')+' '+(g.programme||'')).toLowerCase();
+    return terms.some(term=>albumText.includes(term));
+  }).sort((a,b)=>(b.date||0)-(a.date||0)).slice(0,3);
   const photoStrip=ministryPhotos.length
-    ? `<div class="ministry-photo-strip" aria-label="${m.name} photographs">${ministryPhotos.map((photo,i)=>`<img src="${esc(photo.img)}" alt="${m.name} photograph ${i+1}" loading="lazy">`).join("")}</div>`
-    : "";
-  return `<div class="card" id="min-${m.key}" style="cursor:default">
-    ${photoStrip}
-    <div class="ic" style="background:${m.color}1a;color:${m.color}">${m.ic}</div>
-    <h3>${m.name}</h3><p>${m.desc}</p></div>`;
+    ? `<div class="ministry-photo-strip" aria-label="${m.name} photographs">${ministryPhotos.map((photo,i)=>`<img src="${esc(photo.img)}" alt="${m.name} photograph ${i+1}" loading="lazy">`).join('')}</div>`
+    : `<div class="ministry-photo-placeholder" style="--ministry-color:${m.color}"><span>${m.ic}</span><small>NIC Assembly Ministry</small></div>`;
+  return `<div class="card ministry-home-card" id="min-${m.key}" style="cursor:default">${photoStrip}<div class="ic" style="background:${m.color}1a;color:${m.color}">${m.ic}</div><h3>${m.name}</h3><p>${m.desc}</p></div>`;
 }
 function renderMinistries(){
   const grid=document.getElementById('ministryGrid'); if(grid) grid.innerHTML=MINISTRIES.map(ministryCard).join('');
@@ -2225,7 +2253,7 @@ const catColors={Service:'#1d3fc4',Convention:'#11267e',Prayer:'#7c3aed',Youth:'
 function renderEvents(){
   const list=document.getElementById('eventsList');
   const evs=[...DB.events].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  if(!evs.length){list.innerHTML=emptyState('📅','No events yet','Check back soon for upcoming programmes.');return;}
+  if(!evs.length){list.innerHTML=emptyState('📅','No events yet','Check back soon for upcoming programmes.');renderHomeEvents();return;}
   list.innerHTML=evs.map(e=>{
     const d=new Date((e.date||'')+'T00:00');
     const valid=!isNaN(d);
@@ -2243,7 +2271,29 @@ function renderEvents(){
       </div>
     </div>`;
   }).join('');
+  renderHomeEvents();
 }
+
+function renderHomeEvents(){
+  const host=document.getElementById('homeUpcomingEvents');if(!host)return;
+  const today=new Date();today.setHours(0,0,0,0);
+  const upcoming=[...DB.events].filter(e=>{
+    if(!e.date)return false;
+    const date=new Date(e.date+'T00:00:00');
+    return !isNaN(date)&&date>=today;
+  }).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  if(!upcoming.length){
+    host.innerHTML='<div class="home-upcoming-empty"><span>🗓️</span><b>No upcoming programmes listed</b><p>Newly scheduled church programmes will appear here.</p><button class="btn btn-ghost" onclick="go(\'events\')">View events</button></div>';
+    return;
+  }
+  host.innerHTML=upcoming.map(e=>{
+    const date=new Date(e.date+'T00:00:00');
+    return '<article class="home-event-card" onclick="go(\'events\')" role="button" tabindex="0">'+
+      '<div class="home-event-date"><span>'+date.toLocaleDateString('en',{month:'short'}).toUpperCase()+'</span><b>'+date.getDate()+'</b><small>'+date.toLocaleDateString('en',{weekday:'short'}).toUpperCase()+'</small></div>'+
+      '<div class="home-event-info"><span class="tag">'+esc(e.cat||'Church Programme')+'</span><h3>'+esc(e.title)+'</h3><p>🕒 '+esc(e.time||'Time to be announced')+'</p><p>📍 '+esc(e.loc||'NIC Assembly')+'</p></div><span class="home-event-arrow">→</span></article>';
+  }).join('');
+}
+
 function rsvp(t){ if(!session){toast('Please sign in to RSVP','err');openAuth();return;} toast("You're registered for "+t+' ✅','ok'); }
 function openEventModal(){ if(!isAdmin()){toast('Staff access required','err');return;} openModal('eventModal'); }
 async function saveEvent(){
